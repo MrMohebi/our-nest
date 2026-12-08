@@ -1,0 +1,16 @@
+services:
+  nest:
+    # Published by GitHub Actions on every push to main.
+    # To build locally instead, replace `image:` with `build: .`
+    image: ghcr.io/mrmohebi/our-nest:latest
+    restart: unless-stopped
+    ports:
+      - '8080:8080'
+    environment:
+      # The https address the app is served from. Required for notifications.
+      PUBLIC_URL: https://nest.example.com
+    volumes:
+      - nest-data:/data
+
+volumes:
+  nest-data:

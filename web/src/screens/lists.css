@@ -1,0 +1,185 @@
+/* Shopping and to-do screens. */
+
+.list-edit {
+  text-align: start;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* ---------- shopping ---------- */
+
+.shop-row .meta .pill {
+  padding: 0 8px;
+  font-size: 11.5px;
+}
+.shop-note {
+  max-width: 180px;
+}
+.badge.shop-count,
+.badge.todo-count {
+  background: var(--surface-3);
+  color: var(--muted);
+}
+.shop-all-done,
+.todo-all-done {
+  margin-top: 14px;
+}
+.shop-filtered {
+  margin-top: 10px;
+}
+.shop-done {
+  margin-top: 8px;
+}
+.shop-done-toggle,
+.todo-done-toggle {
+  cursor: pointer;
+  margin-inline: 0;
+}
+.shop-closed,
+.todo-closed {
+  transform: rotate(90deg);
+}
+.shop-clear {
+  margin-top: 10px;
+  color: var(--muted);
+}
+.shop-cat-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.shop-cat-pick .chip {
+  box-shadow: none;
+  background: var(--surface-2);
+}
+.shop-cat-pick .chip.on {
+  background: var(--text);
+}
+.shop-cat-emoji {
+  font-size: 22px;
+}
+.shop-goal-hint {
+  margin-top: -10px;
+  text-align: center;
+}
+.shop-bar-space {
+  height: 64px;
+}
+.shop-bar {
+  position: fixed;
+  z-index: 15;
+  inset-inline: 0;
+  bottom: calc(var(--nav-h) + var(--safe-b));
+  display: flex;
+  justify-content: center;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--border);
+}
+.shop-bar-inner {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 536px;
+  align-items: center;
+}
+.shop-bar .input {
+  min-height: 46px;
+  border-radius: 16px;
+}
+.shop-bar-cat {
+  position: relative;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+.shop-bar-cat select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.shop-bar-add {
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  background: var(--rose);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s, transform 0.12s;
+}
+.shop-bar-add:disabled {
+  opacity: 0.4;
+}
+.shop-bar-add:active {
+  transform: scale(0.94);
+}
+
+/* ---------- to-dos ---------- */
+
+.todo-who {
+  font-weight: 700;
+}
+.todo-late {
+  color: var(--danger) !important;
+  font-weight: 700;
+}
+.todo-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.todo-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.todo-when .chip {
+  box-shadow: none;
+  background: var(--surface-2);
+}
+.todo-when .chip.on {
+  background: var(--text);
+}
+.todo-remind {
+  padding: 4px 14px 10px;
+}
+.todo-time {
+  max-width: 160px;
+}
+
+.todo-by {
+  display: block;
+  font-size: 11.5px;
+  color: var(--faint);
+  margin-top: 2px;
+}
+.todo-due-preview {
+  margin-top: -8px;
+}
+.card.todo-history {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 12px 14px;
+}
+.todo-history b {
+  color: var(--text);
+}

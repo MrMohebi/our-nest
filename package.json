@@ -1,0 +1,49 @@
+{
+  "name": "our-nest",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Our Nest (آشیونه ما): a private Persian app for a couple",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.ts",
+    "dev:web": "vite",
+    "dev:server": "node --watch --disable-warning=ExperimentalWarning server/index.ts",
+    "build": "vite build",
+    "start": "node --disable-warning=ExperimentalWarning server/index.ts",
+    "typecheck": "tsc -p tsconfig.server.json && tsc -p tsconfig.web.json",
+    "test": "node --disable-warning=ExperimentalWarning --test 'tests/unit/*.test.ts' 'tests/server/*.test.ts'",
+    "test:e2e": "node --disable-warning=ExperimentalWarning tests/e2e/smoke.ts",
+    "icons": "node scripts/icons.ts"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "web-push": "^4.0.0",
+    "ws": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/web-push": "^3.6.4",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "idb-keyval": "^6.3.0",
+    "playwright": "^1.65.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "typescript": "^7.0.2",
+    "vazirmatn": "^33.0.3",
+    "vite": "^8.4.2",
+    "vite-plugin-pwa": "^2.0.0",
+    "workbox-expiration": "^7.4.1",
+    "workbox-precaching": "^7.4.1",
+    "workbox-routing": "^7.4.1",
+    "workbox-strategies": "^7.4.1"
+  }
+}

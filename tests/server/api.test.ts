@@ -1,0 +1,228 @@
+import assert from 'node:assert/strict';
+import { after, before, describe, test } from 'node:test';
+import { WebSocket } from 'ws';
+import { tehranDay } from '../../shared/time.ts';
+import { pair, startServer, wait } from './helpers.ts';
+
+type Srv = Awaited<ReturnType<typeof startServer>>;
+
+describe('accounts and pairing', () => {
+  let srv: Srv;
+  before(async () => (srv = await startServer()));
+  after(() => srv.stop());
+
+  test('first partner creates the nest, second joins with the code, then it is closed', async () => {
+    const boot = await srv.client().get('/api/bootstrap');
+    assert.deepEqual(boot.body, { hasNest: false, canCreateNest: true });
+
+    const { a, invite } = await pair(srv);
+    assert.match(invite, /^[A-Z2-9]{6}$/);
+
+    const me = await a.get('/api/me');
+    assert.equal(me.body.partner.name, 'سارا');
+    assert.equal(me.body.nest.inviteCode, null, 'invite code is cleared once both joined');
+    assert.equal(me.body.nest.startedOn, '2024-03-20');
+
+    const third = await srv.client().post('/api/auth/register', { name: 'x', username: 'x1', password: '1234', inviteCode: invite });
+    assert.equal(third.status, 404);
+    const newNest = await srv.client().post('/api/auth/register', { name: 'x', username: 'x2', password: '1234' });
+    assert.equal(newNest.status, 403, 'a second nest cannot be created by default');
+  });
+
+  test('login normalizes Persian digits and rejects wrong passwords', async () => {
+    const c = srv.client();
+    assert.equal((await c.post('/api/auth/login', { username: 'SARA', password: '1234' })).status, 200);
+    assert.equal((await c.post('/api/auth/login', { username: 'sara', password: '9999' })).status, 401);
+    assert.equal((await srv.client().get('/api/me')).status, 401);
+  });
+
+  test('password change and logout', async () => {
+    const c = srv.client();
+    await c.post('/api/auth/login', { username: 'ali', password: '1234' });
+    assert.equal((await c.post('/api/me/password', { current: 'nope', next: 'abcd' })).status, 401);
+    assert.equal((await c.post('/api/me/password', { current: '1234', next: 'abcd' })).status, 200);
+    await c.post('/api/auth/logout');
+    assert.equal((await c.get('/api/me')).status, 401);
+    assert.equal((await c.post('/api/auth/login', { username: 'ali', password: 'abcd' })).status, 200);
+  });
+
+  test('cross-site writes are refused', async () => {
+    const c = srv.client();
+    await c.post('/api/auth/login', { username: 'sara', password: '1234' });
+    const r = await c.req('PUT', '/api/items/abcdef12', { kind: 'note', data: { text: 'hi', color: 'rose', pinned: false } }, { origin: 'https://evil.example' });
+    assert.equal(r.status, 403);
+  });
+});
+
+describe('shared items', () => {
+  let srv: Srv;
+  let p: Awaited<ReturnType<typeof pair>>;
+  before(async () => {
+    srv = await startServer({ allowNewNests: true });
+    p = await pair(srv);
+  });
+  after(() => srv.stop());
+
+  test('an item written by one partner syncs to the other and notifies them', async () => {
+    const put = await p.a.put('/api/items/note-000001', { kind: 'note', data: { text: 'دوستت دارم', color: 'rose', pinned: true } });
+    assert.equal(put.status, 200);
+    const sync = await p.b.get('/api/sync?since=0');
+    assert.equal(sync.body.items.length, 1);
+    assert.equal(sync.body.items[0].data.text, 'دوستت دارم');
+    await wait(20);
+    const toB = srv.sent.filter((s) => s.endpoint.endsWith('/b'));
+    assert.equal(toB.length, 1);
+    assert.match(toB[0].payload.title, /یادداشت از علی/);
+  });
+
+  test('invalid data is rejected', async () => {
+    const r = await p.a.put('/api/items/todo-000001', { kind: 'todo', data: { title: '' } });
+    assert.equal(r.status, 400);
+    const bad = await p.a.put('/api/items/x', { kind: 'note', data: { text: 'a', color: 'rose', pinned: false } });
+    assert.equal(bad.status, 400, 'ids must be at least 6 characters');
+  });
+
+  test('incremental sync returns tombstones for deletions', async () => {
+    const { body: s1 } = await p.b.get('/api/sync?since=0');
+    await p.a.del('/api/items/note-000001');
+    const { body: s2 } = await p.b.get(`/api/sync?since=${s1.seq}`);
+    assert.equal(s2.items.length, 1);
+    assert.equal(s2.items[0].deleted, true);
+    const { body: fresh } = await p.b.get('/api/sync?since=0');
+    assert.equal(fresh.items.length, 0, 'a full sync leaves out deleted items');
+  });
+
+  test('another nest cannot read or overwrite our items', async () => {
+    await p.a.put('/api/items/shop-000001', { kind: 'shopping', data: { title: 'نان', category: 'grocery', done: false } });
+    const other = srv.client();
+    await other.post('/api/auth/register', { name: 'غریبه', username: 'stranger', password: '1234' });
+    assert.equal((await other.get('/api/sync?since=0')).body.items.length, 0);
+    const steal = await other.put('/api/items/shop-000001', { kind: 'shopping', data: { title: 'hack', category: 'grocery', done: false } });
+    assert.equal(steal.status, 404);
+  });
+
+  test('moods belong to their author', async () => {
+    const day = tehranDay();
+    const ok = await p.a.put(`/api/items/mood-${p.aId}-${day}`, { kind: 'mood', data: { day, mood: 'happy' } });
+    assert.equal(ok.status, 200);
+    const forged = await p.b.put(`/api/items/mood-${p.aId}-${day}`, { kind: 'mood', data: { day, mood: 'sad' } });
+    assert.equal(forged.status, 403);
+  });
+
+  test('goals are marked achieved when contributions reach the target', async () => {
+    await p.a.put('/api/items/goal-000001', { kind: 'goal', data: { title: 'یخچال', target: 100 } });
+    await p.a.put('/api/items/contr-000001', { kind: 'contribution', data: { goalId: 'goal-000001', amount: 60 } });
+    await p.b.put('/api/items/contr-000002', { kind: 'contribution', data: { goalId: 'goal-000001', amount: 40 } });
+    const { body } = await p.a.get('/api/sync?since=0');
+    const goal = body.items.find((i: any) => i.id === 'goal-000001');
+    assert.ok(goal.data.achievedAt, 'goal has achievedAt');
+    const bad = await p.a.put('/api/items/contr-000003', { kind: 'contribution', data: { goalId: 'missing', amount: 1 } });
+    assert.equal(bad.status, 400);
+  });
+
+  test('live updates arrive over the WebSocket', async () => {
+    const ws = new WebSocket(srv.base.replace('http', 'ws') + '/api/ws', { headers: { cookie: p.b.cookie } });
+    const messages: any[] = [];
+    ws.on('message', (m) => messages.push(JSON.parse(m.toString())));
+    await new Promise((r) => ws.on('open', r));
+    await p.a.put('/api/items/todo-000002', { kind: 'todo', data: { title: 'خرید نون', assignee: 'both', scope: 'someday', repeat: 'none', done: false } });
+    await wait(50);
+    ws.close();
+    const items = messages.find((m) => m.type === 'items');
+    assert.equal(items.items[0].data.title, 'خرید نون');
+    assert.ok(messages.some((m) => m.type === 'presence'));
+  });
+});
+
+describe('hearts', () => {
+  let srv: Srv;
+  let p: Awaited<ReturnType<typeof pair>>;
+  before(async () => {
+    srv = await startServer();
+    p = await pair(srv);
+  });
+  after(() => srv.stop());
+
+  test('counts per day, is idempotent, and folds rapid taps into fewer notifications', async () => {
+    for (let i = 0; i < 5; i++) await p.a.post('/api/hearts', { id: `heart-a-${i}` });
+    await p.a.post('/api/hearts', { id: 'heart-a-0' }); // retry of the same tap
+    const r = await p.b.post('/api/hearts', { id: 'heart-b-0' });
+    assert.equal(r.body.today[p.aId], 5);
+    assert.equal(r.body.today[p.bId], 1);
+
+    const stats = await p.a.get('/api/hearts?days=7');
+    assert.equal(stats.body.days.length, 7);
+    assert.equal(stats.body.days.at(-1).counts[p.aId], 5);
+    assert.equal(stats.body.streak, 1);
+    assert.equal(stats.body.total[p.aId], 5);
+
+    await wait(20);
+    const toB = srv.sent.filter((s) => s.endpoint.endsWith('/b') && s.payload.tag === 'heart');
+    assert.equal(toB.length, 1, 'only the first heart notifies right away');
+  });
+
+  test('heart notifications respect the preference', async () => {
+    await p.a.patch('/api/me', { prefs: { hearts: false } });
+    const before = srv.sent.length;
+    await p.b.post('/api/hearts', { id: 'heart-b-1' });
+    await wait(20);
+    assert.equal(srv.sent.filter((s) => s.endpoint.endsWith('/a')).length, srv.sent.slice(0, before).filter((s) => s.endpoint.endsWith('/a')).length);
+  });
+});
+
+describe('photos', () => {
+  let srv: Srv;
+  let p: Awaited<ReturnType<typeof pair>>;
+  before(async () => {
+    srv = await startServer();
+    p = await pair(srv);
+  });
+  after(() => srv.stop());
+
+  test('uploads images, serves them to the nest only, and rejects non-images', async () => {
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 1]);
+    const up = await p.a.req('POST', '/api/uploads', jpeg, { 'content-type': 'image/jpeg' });
+    assert.equal(up.status, 201);
+    const got = await p.b.req('GET', `/api/uploads/${up.body.id}`);
+    assert.equal(got.status, 200);
+    const fake = await p.a.req('POST', '/api/uploads', new TextEncoder().encode('not an image at all'), { 'content-type': 'image/png' });
+    assert.equal(fake.status, 400);
+    const mem = await p.a.put('/api/items/memory-0001', { kind: 'memory', data: { caption: 'شمال', day: '2025-08-01', photos: [up.body.id] } });
+    assert.equal(mem.status, 200);
+    const badRef = await p.a.put('/api/items/memory-0002', { kind: 'memory', data: { caption: 'x', day: '2025-08-01', photos: ['nope00'] } });
+    assert.equal(badRef.status, 400);
+  });
+});
+
+describe('scheduler', () => {
+  let srv: Srv;
+  let p: Awaited<ReturnType<typeof pair>>;
+  before(async () => {
+    srv = await startServer();
+    p = await pair(srv);
+  });
+  after(() => srv.stop());
+
+  test('sends a to-do reminder once, to the assignee', async () => {
+    const now = Date.now();
+    await p.a.put('/api/items/todo-remind1', { kind: 'todo', data: { title: 'زنگ به مامان', assignee: p.bId, scope: 'someday', repeat: 'none', remindAt: now - 1000, done: false } });
+    srv.sent.length = 0;
+    await srv.nest.scheduler.tick(now);
+    await srv.nest.scheduler.tick(now + 60_000);
+    const reminders = srv.sent.filter((s) => s.payload.title.includes('یادآوری'));
+    assert.equal(reminders.length, 1);
+    assert.ok(reminders[0].endpoint.endsWith('/b'));
+  });
+
+  test('special dates notify both partners on the day and writes a backup', async () => {
+    // 10:00 Tehran on 1404/01/01 (2025-03-21).
+    const now = Date.parse('2025-03-21T06:30:00Z');
+    await p.a.put('/api/items/date-nowruz', { kind: 'date', data: { title: 'نوروز', emoji: '🌱', type: 'other', jy: 1400, jm: 1, jd: 1, yearly: true } });
+    srv.sent.length = 0;
+    await srv.nest.scheduler.tick(now);
+    const dated = srv.sent.filter((s) => s.payload.title.includes('نوروز'));
+    assert.equal(dated.length, 2);
+    const fs = await import('node:fs');
+    assert.ok(fs.existsSync(`${srv.dataDir}/backups/nest-2025-03-21.db`));
+  });
+});
