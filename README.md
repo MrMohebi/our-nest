@@ -109,6 +109,7 @@ npm run dev          # API on :8787 and Vite on :5173; open http://localhost:517
 npm run typecheck
 npm test             # server, pairing, privacy, sync, hearts, reminders, Shamsi calendar
 npm run build && npm run test:e2e   # two real browsers, one per partner, at phone size
+BROWSER=webkit npm run test:e2e     # the same in Safari's engine
 npm run icons        # re-render the icons from assets/icon.svg
 ```
 

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
+import { chromium, webkit, type Browser, type BrowserContext, type Page } from 'playwright';
 import { createApp } from '../../server/app.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -20,7 +20,9 @@ const nest = createApp({
 await new Promise<void>((r) => nest.server.listen(0, r));
 const base = `http://localhost:${(nest.server.address() as AddressInfo).port}`;
 
+// BROWSER=webkit runs everything in Safari's engine.
 async function launch(): Promise<Browser> {
+  if (process.env.BROWSER === 'webkit') return webkit.launch();
   try {
     return await chromium.launch();
   } catch {
@@ -109,6 +111,26 @@ step('hearts arrive live with a counter', async () => {
   await a.locator('.heart-counts').getByText('۳').waitFor();
   await a.getByRole('button', { name: 'فرستادن قلب' }).click();
   await b.locator('.heart-counts').getByText('۱').first().waitFor();
+});
+
+step('floating hearts are visible, also with Reduce Motion on', async () => {
+  const visible = (page: Page, selector: string) =>
+    page.$$eval(selector, (els) => Math.max(0, ...els.map((e) => Number(getComputedStyle(e).opacity))));
+  for (const motion of ['no-preference', 'reduce'] as const) {
+    await a.emulateMedia({ reducedMotion: motion });
+    await b.emulateMedia({ reducedMotion: motion });
+    await a.getByRole('button', { name: 'فرستادن قلب' }).click();
+    await a.waitForTimeout(300);
+    const sent = await visible(a, '.floater');
+    assert.ok(sent > 0.2, `sender's floating hearts are invisible (${motion}, opacity ${sent})`);
+    await b.locator('.heart-rain').waitFor();
+    await b.waitForTimeout(500);
+    const received = await visible(b, '.heart-rain > span');
+    assert.ok(received > 0.2, `receiver's heart shower is invisible (${motion}, opacity ${received})`);
+    await b.locator('.heart-rain').click();
+  }
+  await a.emulateMedia({ reducedMotion: 'no-preference' });
+  await b.emulateMedia({ reducedMotion: 'no-preference' });
 });
 
 step('moods are shared', async () => {

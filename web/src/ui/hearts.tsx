@@ -81,7 +81,7 @@ export function HeartRain() {
   return createPortal(
     <div className="heart-rain" key={s.heartPulse} onClick={() => setShow(false)}>
       {drops.map((i) => (
-        <span key={i} style={{ '--x': `${(i * 37) % 100}%`, '--d': `${(i % 5) * 0.12}s`, '--s': `${0.7 + ((i * 13) % 7) / 10}` } as CSSProperties}>
+        <span key={i} style={{ '--x': `${(i * 37) % 100}%`, '--y': `${10 + ((i * 53) % 75)}%`, '--d': `${(i % 5) * 0.12}s`, '--s': `${0.7 + ((i * 13) % 7) / 10}` } as CSSProperties}>
           ❤️
         </span>
       ))}

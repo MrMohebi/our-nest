@@ -23,10 +23,11 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - name: End-to-end test (two browsers)
+      - name: End-to-end test (two browsers, Chrome and Safari's WebKit)
         run: |
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
           npm run test:e2e
+          BROWSER=webkit npm run test:e2e
 
   image:
     needs: test

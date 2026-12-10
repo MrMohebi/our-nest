@@ -1130,6 +1130,50 @@ select.input {
   }
 }
 
+/*
+ * Reduce Motion (iPhone: Settings → Accessibility → Motion) shortens every animation to
+ * nearly zero, which made the hearts jump straight to their invisible end state.
+ * Hearts are the point of the button, so they still appear, just gently: a short fade
+ * in place instead of flying.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .floater {
+    animation: float-soft 1.1s ease-out forwards !important;
+  }
+  .heart-rain > span {
+    bottom: auto;
+    top: var(--y);
+    animation: twinkle 2.2s ease-in-out var(--d) both !important;
+  }
+}
+@keyframes float-soft {
+  0% {
+    transform: translate(-50%, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--x) / 3), -40px);
+    opacity: 0;
+  }
+}
+@keyframes twinkle {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
 /* ---------- mood ---------- */
 
 .mood-picker {
