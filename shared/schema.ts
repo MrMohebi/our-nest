@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isEmoji } from './emoji.ts';
 
 const text = (max: number) => z.string().trim().max(max);
 const required = (max: number) => z.string().trim().min(1).max(max);
@@ -6,6 +7,8 @@ const ref = z.string().regex(/^[A-Za-z0-9_-]{1,80}$/);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const money = z.number().int().min(0).max(1e13);
 const timestamp = z.number().int().min(0);
+/** Any single emoji, including skin tones, flags and ZWJ sequences. */
+export const emojiSchema = z.string().refine(isEmoji, 'must be a single emoji');
 /** A user id, or 'both'. Fix-it items may also use 'pro' (a repair person). */
 const who = z.string().regex(/^([A-Za-z0-9_-]{1,80})$/);
 
@@ -57,10 +60,15 @@ export const kindSchemas = {
     doneBy: ref.optional(),
     doneAt: timestamp.optional(),
   }),
+  /**
+   * A shopping category. Custom categories use their own id. A built-in category is
+   * edited by an item with id `builtin-<id>` (see BUILTIN_CATEGORIES); `hidden` deletes it.
+   */
   category: z.object({
     name: required(40),
-    emoji: required(16),
+    emoji: emojiSchema,
     order: z.number(),
+    hidden: z.boolean().optional(),
   }),
   todo: z.object({
     title: required(200),
@@ -93,7 +101,7 @@ export const kindSchemas = {
   }),
   goal: z.object({
     title: required(200),
-    emoji: text(16).optional(),
+    emoji: emojiSchema.optional(),
     target: money,
     photo: ref.optional(),
     targetDate: day.optional(),
@@ -113,7 +121,7 @@ export const kindSchemas = {
   }),
   date: z.object({
     title: required(100),
-    emoji: required(16),
+    emoji: emojiSchema,
     type: z.enum(['anniversary', 'birthday', 'other']),
     jy: z.number().int().min(1300).max(1500),
     jm: z.number().int().min(1).max(12),
@@ -170,7 +178,8 @@ export const prefsSchema = z.object(
   Object.fromEntries(PREF_KEYS.map((k) => [k, z.boolean().optional()])) as Record<PrefKey, z.ZodOptional<z.ZodBoolean>>,
 );
 
-export const AVATARS = ['🐻', '🐰', '🦊', '🐱', '🐼', '🦁', '🐨', '🐧', '🦋', '🌸', '🌙', '☀️'] as const;
+/** Suggested avatars; any single emoji is accepted. */
+export const AVATARS = ['🐻', '🐰', '🦊', '🐱', '🐼', '🦁', '🐨', '🐧', '🦋', '🌸', '🌙', '☀️', '👩', '👨', '👸', '🤴', '🌹', '💖'] as const;
 
 export interface PublicUser {
   id: string;

@@ -8,6 +8,7 @@ import {
   type HeartStats, type Item, type Kind, type KindData, type PublicUser, type Session,
 } from '../shared/schema.ts';
 import { addDays, tehranDay } from '../shared/time.ts';
+import { isEmoji } from '../shared/emoji.ts';
 import {
   COOKIE, FailureLimiter, createSession, destroySession, hashPassword, newId, newInviteCode,
   parseCookies, requireUser, setSessionCookie, verifyPassword,
@@ -39,14 +40,14 @@ const registerBody = z.object({
   name: z.string().trim().min(1).max(40),
   username,
   password,
-  avatar: z.string().max(16).optional(),
+  avatar: z.string().max(32).optional(),
   inviteCode: z.string().trim().toUpperCase().max(12).optional(),
   startedOn: day.optional(),
 });
 const loginBody = z.object({ username, password });
 const profileBody = z.object({
   name: z.string().trim().min(1).max(40).optional(),
-  avatar: z.string().max(16).optional(),
+  avatar: z.string().max(32).optional(),
   prefs: prefsSchema.optional(),
 });
 const passwordBody = z.object({ current: password, next: password });
@@ -151,7 +152,7 @@ export function createApp({ config, pushTransport }: AppOptions) {
     const body = registerBody.parse(req.body);
     const now = Date.now();
     if (db.userByName(body.username)) throw new HttpError(409, 'username_taken');
-    const avatar = body.avatar && (AVATARS as readonly string[]).includes(body.avatar) ? body.avatar : AVATARS[0];
+    const avatar = body.avatar && isEmoji(body.avatar) ? body.avatar : AVATARS[0];
 
     const user = db.tx(() => {
       let nestId: string;
@@ -206,7 +207,8 @@ export function createApp({ config, pushTransport }: AppOptions) {
     const body = profileBody.parse(req.body);
     const user = me(res);
     const prefs = { ...JSON.parse(user.prefs), ...body.prefs };
-    const avatar = body.avatar && (AVATARS as readonly string[]).includes(body.avatar) ? body.avatar : user.avatar;
+    if (body.avatar !== undefined && !isEmoji(body.avatar)) throw new HttpError(400, 'invalid');
+    const avatar = body.avatar ?? user.avatar;
     db.raw.prepare('UPDATE users SET name = ?, avatar = ?, prefs = ? WHERE id = ?').run(body.name ?? user.name, avatar, JSON.stringify(prefs), user.id);
     hub.broadcast(user.nest_id, { type: 'session' });
     res.json(session(db.userById(user.id)!));

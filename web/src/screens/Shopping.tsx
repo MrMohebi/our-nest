@@ -11,18 +11,44 @@ interface Category {
   id: string;
   name: string;
   emoji: string;
-  custom?: boolean;
+  builtin: boolean;
+  /** A deleted built-in category (it can be brought back). */
+  hidden: boolean;
+  /** A built-in category whose name or emoji was changed. */
+  edited: boolean;
+  order: number;
+  item?: Item<'category'>;
 }
 
 const CATEGORY_EMOJIS = ['🛍️', '🍞', '🥩', '🍎', '🧴', '🐾', '👶', '📚', '🔌', '🌿', '🎀', '🍰'] as const;
 
-function useCategories(items: Record<string, Item>): Category[] {
+/**
+ * Built-in categories are edited through an item with id `builtin-<id>`. That item is
+ * never deleted (the server does not revive deleted ids); deleting the category hides it.
+ */
+const overrideId = (builtinId: string) => `builtin-${builtinId}`;
+
+function useCategories(items: Record<string, Item>) {
   return useMemo(() => {
-    const custom = itemsOf(items, 'category')
+    const builtins: Category[] = BUILTIN_CATEGORIES.map((b, i) => {
+      const raw = items[overrideId(b.id)];
+      const o = raw?.kind === 'category' ? (raw as Item<'category'>) : undefined;
+      const name = o?.data.name ?? b.name;
+      const emoji = o?.data.emoji ?? b.emoji;
+      return { id: b.id, name, emoji, builtin: true, hidden: !!o?.data.hidden, edited: !!o && (name !== b.name || emoji !== b.emoji), order: i, item: o };
+    });
+    const custom: Category[] = itemsOf(items, 'category')
+      .filter((c) => !c.id.startsWith('builtin-'))
       .sort((a, b) => a.data.order - b.data.order)
-      .map((c) => ({ id: c.id, name: c.data.name, emoji: c.data.emoji, custom: true }));
-    return [...BUILTIN_CATEGORIES.map((c) => ({ ...c })), ...custom];
+      .map((c) => ({ id: c.id, name: c.data.name, emoji: c.data.emoji, builtin: false, hidden: false, edited: false, order: c.data.order, item: c }));
+    const all = [...builtins, ...custom];
+    return { all, visible: all.filter((c) => !c.hidden) };
   }, [items]);
+}
+
+function saveCategory(c: Category, fields: { name: string; emoji: string; hidden?: boolean }) {
+  if (c.builtin) put('category', { order: c.order, hidden: false, ...fields }, overrideId(c.id));
+  else put('category', { ...c.item!.data, ...fields }, c.id);
 }
 
 function ShopRow({ item, onEdit }: { item: Item<'shopping'>; onEdit: () => void }) {
@@ -108,9 +134,62 @@ function EditSheet({ item, categories, onClose }: { item: Item<'shopping'>; cate
   );
 }
 
-function CategoriesSheet({ categories, onClose }: { categories: Category[]; onClose: () => void }) {
+function CategoryEditor({ category, canDelete, onClose }: { category: Category; canDelete: boolean; onClose: () => void }) {
+  const [name, setName] = useState(category.name);
+  const [emoji, setEmoji] = useState(category.emoji);
+  const original = BUILTIN_CATEGORIES.find((b) => b.id === category.id);
+  const save = () => {
+    if (!name.trim()) return toast('اسم دسته رو بنویس');
+    saveCategory(category, { name: name.trim(), emoji });
+    toast('ذخیره شد');
+    onClose();
+  };
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title="ویرایش دسته"
+      footer={
+        <button className="btn" onClick={save}>
+          ذخیره
+        </button>
+      }
+    >
+      <Field label="اسم">
+        <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
+      </Field>
+      <Field label="شکلک">
+        <EmojiPicker value={emoji} options={CATEGORY_EMOJIS} onChange={setEmoji} />
+      </Field>
+      {original && category.edited && (
+        <button type="button" className="btn ghost" onClick={() => (saveCategory(category, { name: original.name, emoji: original.emoji }), toast('برگشت به حالت اول'), onClose())}>
+          برگردوندن به «{original.emoji} {original.name}»
+        </button>
+      )}
+      {canDelete ? (
+        <DangerButton
+          onConfirm={() => {
+            if (category.builtin) saveCategory(category, { name: category.name, emoji: category.emoji, hidden: true });
+            else remove(category.id);
+            toast('دسته حذف شد');
+            onClose();
+          }}
+        >
+          حذف دسته
+        </DangerButton>
+      ) : (
+        <p className="muted tiny">حداقل یه دسته باید بمونه.</p>
+      )}
+      <p className="muted tiny">اگه دسته‌ای حذف بشه، خریدهاش می‌رن توی اولین دسته.</p>
+    </Sheet>
+  );
+}
+
+function CategoriesSheet({ all, visible, onClose }: { all: Category[]; visible: Category[]; onClose: () => void }) {
   const [name, setName] = useState('');
   const [emoji, setEmoji] = useState<string>(CATEGORY_EMOJIS[0]);
+  const [editing, setEditing] = useState<Category | null>(null);
+  const hidden = all.filter((c) => c.hidden);
   const add = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
@@ -120,21 +199,32 @@ function CategoriesSheet({ categories, onClose }: { categories: Category[]; onCl
   };
   return (
     <Sheet open onClose={onClose} title="دسته‌ها">
+      <p className="muted small">روی هر دسته بزن تا اسم یا شکلکش رو عوض کنی یا حذفش کنی.</p>
       <div className="list">
-        {categories.map((c) => (
-          <div key={c.id} className="list-row">
+        {visible.map((c) => (
+          <button key={c.id} type="button" className="list-row" onClick={() => setEditing(c)} aria-label={`ویرایش دسته‌ی ${c.name}`}>
             <span className="shop-cat-emoji">{c.emoji}</span>
             <span className="grow title">{c.name}</span>
-            {c.custom ? (
-              <button className="icon-btn small flat" onClick={() => remove(c.id)} aria-label={`حذف دسته‌ی ${c.name}`}>
-                <Icon name="trash" size={17} />
-              </button>
-            ) : (
-              <span className="muted tiny">پیش‌فرض</span>
-            )}
-          </div>
+            {c.builtin && <span className="muted tiny">{c.edited ? 'ویرایش‌شده' : 'پیش‌فرض'}</span>}
+            <Icon name="edit" size={17} />
+          </button>
         ))}
       </div>
+      {hidden.length > 0 && (
+        <Field label="دسته‌های حذف‌شده">
+          <div className="list">
+            {hidden.map((c) => (
+              <div key={c.id} className="list-row">
+                <span className="shop-cat-emoji">{c.emoji}</span>
+                <span className="grow title muted">{c.name}</span>
+                <button type="button" className="btn small ghost" onClick={() => (saveCategory(c, { name: c.name, emoji: c.emoji }), toast('دسته برگشت'))}>
+                  برگردون
+                </button>
+              </div>
+            ))}
+          </div>
+        </Field>
+      )}
       <form className="stack" onSubmit={add}>
         <Field label="دسته‌ی جدید">
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="مثلاً حیوون خونگی" maxLength={40} />
@@ -144,14 +234,15 @@ function CategoriesSheet({ categories, onClose }: { categories: Category[]; onCl
           افزودن دسته
         </button>
       </form>
+      {editing && <CategoryEditor key={editing.id} category={editing} canDelete={visible.length > 1} onClose={() => setEditing(null)} />}
     </Sheet>
   );
 }
 
 export function Shopping() {
   const s = useNest();
-  const categories = useCategories(s.items);
-  const [filter, setFilter] = useState<string>('all');
+  const { all: allCategories, visible: categories } = useCategories(s.items);
+  const [chosenFilter, setFilter] = useState<string>('all');
   const [editing, setEditing] = useState<Item<'shopping'> | null>(null);
   const [manage, setManage] = useState(false);
   const [showDone, setShowDone] = useState(false);
@@ -161,11 +252,14 @@ export function Shopping() {
 
   const all = itemsOf(s.items, 'shopping');
   const catIds = new Set(categories.map((c) => c.id));
-  const catOf = (i: Item<'shopping'>) => (catIds.has(i.data.category) ? i.data.category : 'grocery');
+  // A filter on a category that was just deleted falls back to «همه».
+  const filter = chosenFilter === 'all' || catIds.has(chosenFilter) ? chosenFilter : 'all';
+  const fallback = categories[0]?.id ?? 'grocery';
+  const catOf = (i: Item<'shopping'>) => (catIds.has(i.data.category) ? i.data.category : fallback);
   const open = all.filter((i) => !i.data.done && (filter === 'all' || catOf(i) === filter)).sort((a, b) => a.createdAt - b.createdAt);
   const done = all.filter((i) => i.data.done && (filter === 'all' || catOf(i) === filter)).sort((a, b) => (b.data.doneAt ?? 0) - (a.data.doneAt ?? 0));
   const countOf = (id: string) => all.filter((i) => !i.data.done && catOf(i) === id).length;
-  const quickCat = addCat ?? (filter !== 'all' && catIds.has(filter) ? filter : 'grocery');
+  const quickCat = addCat && catIds.has(addCat) ? addCat : filter !== 'all' && catIds.has(filter) ? filter : fallback;
 
   const add = (e: FormEvent) => {
     e.preventDefault();
@@ -258,7 +352,7 @@ export function Shopping() {
       <form className="shop-bar" onSubmit={add}>
         <div className="shop-bar-inner">
           <label className="shop-bar-cat">
-            <span aria-hidden="true">{categories.find((c) => c.id === quickCat)?.emoji ?? '🥦'}</span>
+            <span aria-hidden="true">{categories.find((c) => c.id === quickCat)?.emoji ?? '🛒'}</span>
             <select value={quickCat} onChange={(e) => setAddCat(e.target.value)} aria-label="دسته">
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -275,7 +369,7 @@ export function Shopping() {
       </form>
 
       {editing && <EditSheet key={editing.id} item={editing} categories={categories} onClose={() => setEditing(null)} />}
-      {manage && <CategoriesSheet categories={categories} onClose={() => setManage(false)} />}
+      {manage && <CategoriesSheet all={allCategories} visible={categories} onClose={() => setManage(false)} />}
     </Screen>
   );
 }

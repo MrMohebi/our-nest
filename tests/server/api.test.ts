@@ -46,6 +46,16 @@ describe('accounts and pairing', () => {
     assert.equal((await c.post('/api/auth/login', { username: 'ali', password: 'abcd' })).status, 200);
   });
 
+  test('any single emoji works as an avatar, other text does not', async () => {
+    const c = srv.client();
+    await c.post('/api/auth/login', { username: 'sara', password: '1234' });
+    const ok = await c.patch('/api/me', { avatar: '👩🏽‍💻' });
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.me.avatar, '👩🏽‍💻');
+    assert.equal((await c.patch('/api/me', { avatar: 'hi' })).status, 400);
+    assert.equal((await c.patch('/api/me', { avatar: '😊😊' })).status, 400);
+  });
+
   test('cross-site writes are refused', async () => {
     const c = srv.client();
     await c.post('/api/auth/login', { username: 'sara', password: '1234' });
@@ -107,6 +117,13 @@ describe('shared items', () => {
     assert.equal(ok.status, 200);
     const forged = await p.b.put(`/api/items/mood-${p.aId}-${day}`, { kind: 'mood', data: { day, mood: 'sad' } });
     assert.equal(forged.status, 403);
+  });
+
+  test('categories take any emoji, and built-in ones can be edited', async () => {
+    const notEmoji = await p.a.put('/api/items/cat-000001', { kind: 'category', data: { name: 'x', emoji: 'abc', order: 1 } });
+    assert.equal(notEmoji.status, 400, 'category emoji must be an emoji');
+    const flag = await p.a.put('/api/items/builtin-grocery', { kind: 'category', data: { name: 'سوپرمارکت', emoji: '🇮🇷', order: 0 } });
+    assert.equal(flag.status, 200, 'a built-in category can be edited, with any emoji');
   });
 
   test('goals are marked achieved when contributions reach the target', async () => {

@@ -665,6 +665,21 @@ select.input {
   border-color: var(--rose);
   background: var(--rose-soft);
 }
+.emoji-picker .emoji-more {
+  color: var(--muted);
+  border: 2px dashed var(--faint);
+  background: transparent;
+}
+.emoji-picker .emoji-more.on {
+  color: var(--rose);
+  border-color: var(--rose);
+}
+.emoji-custom {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 
 /* ---------- sheets ---------- */
 

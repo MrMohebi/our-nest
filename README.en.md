@@ -21,7 +21,7 @@ The app's interface is entirely in Persian: right-to-left, the Shamsi calendar, 
 |---|---|
 | Home | Greeting, "days together" counter, the big heart button, today's mood, pinned notes, today's tasks, and a summary of everything else |
 | Hearts | One tap sends a heart. The partner gets a notification, and an animation when the app is open. Per-person daily counter, streak, two-week chart |
-| Shopping | Lists by category (groceries, home, big purchases, …, or custom), quantity and price. Ticking an item off shows on the other phone straight away, and any item can become a savings goal |
+| Shopping | Lists by category (groceries, home, big purchases, …, or custom), quantity and price. Every category, the defaults included, can be renamed, given a new emoji, or deleted and restored. Ticking an item off shows on the other phone straight away, and any item can become a savings goal |
 | To-dos | One shared list. Each task is for me, my partner or both, and has a due date (today, tomorrow, end of week, end of month, any date, or none). Tasks can repeat daily, weekly or monthly and send a reminder. Every task shows who created it and when, and who completed it |
 | Fix-it | What's broken, where, how urgent, and who fixes it (or a repair person's name and phone). Also a photo, estimated and real cost, and status. A needed part goes to the shopping list in one tap |
 | Goals | Savings toward big purchases in Toman. Each person adds deposits and withdrawals, and the app shows progress and how much to save per month to hit the target date. It celebrates when you reach the goal |
@@ -29,6 +29,8 @@ The app's interface is entirely in Persian: right-to-left, the Shamsi calendar, 
 | Special dates | Birthdays and anniversaries on the Shamsi calendar, with countdowns and notifications a week before, the day before and on the day. Every hundredth day together is celebrated |
 | Mood | Pick a mood each day for your partner to see, with 30 days of history |
 | Memories | Photos and captions, grouped by month |
+
+Wherever you pick an emoji (your profile picture, categories, goals, special dates), the ➕ button accepts any emoji from the phone's keyboard, including skin tones, flags and families.
 
 Changes appear on the other phone instantly. Anything added while offline is sent when the connection returns.
 

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { PublicUser } from '../../../shared/schema.ts';
 import { errorText } from '../lib/api.ts';
+import { firstEmoji } from '../../../shared/emoji.ts';
 import { fa, latinDigits, parseAmount } from '../lib/fa.ts';
 import { photoUrl, uploadPhoto } from '../lib/image.ts';
 import { navigate } from '../lib/router.ts';
@@ -198,14 +199,45 @@ export function NumberInput({ value, onChange, placeholder }: { value: string; o
   return <input className="input" inputMode="tel" dir="ltr" placeholder={placeholder} value={value} onChange={(e) => onChange(latinDigits(e.target.value))} />;
 }
 
+/**
+ * Suggested emojis plus a ➕ button that opens the phone's emoji keyboard, so any emoji
+ * (skin tones, flags, families…) can be picked. A custom pick shows first, selected.
+ */
 export function EmojiPicker({ value, options, onChange }: { value: string; options: readonly string[]; onChange: (v: string) => void }) {
+  const [typing, setTyping] = useState(false);
+  const [hint, setHint] = useState('');
+  const shown = value && !options.includes(value) ? [value, ...options] : options;
   return (
-    <div className="emoji-picker">
-      {options.map((e) => (
-        <button key={e} type="button" className={e === value ? 'on' : ''} onClick={() => onChange(e)}>
-          {e}
+    <div className="emoji-field">
+      <div className="emoji-picker">
+        {shown.map((e) => (
+          <button key={e} type="button" className={e === value ? 'on' : ''} onClick={() => onChange(e)} aria-label={e}>
+            {e}
+          </button>
+        ))}
+        <button type="button" className={`emoji-more ${typing ? 'on' : ''}`} onClick={() => (setTyping((t) => !t), setHint(''))} aria-label="ایموجی دلخواه">
+          <Icon name="plus" size={20} stroke={2.2} />
         </button>
-      ))}
+      </div>
+      {typing && (
+        <div className="emoji-custom">
+          <input
+            className="input"
+            autoFocus
+            enterKeyHint="done"
+            placeholder="یه ایموجی از کیبورد گوشیت بزن 😊"
+            aria-label="ایموجی دلخواه"
+            onChange={(e) => {
+              const picked = firstEmoji(e.target.value);
+              if (picked) {
+                onChange(picked);
+                setTyping(false);
+              } else if (e.target.value.trim()) setHint('فقط ایموجی قبوله');
+            }}
+          />
+          <span className="field-hint">{hint || 'روی کیبورد، دکمه‌ی 🌐 یا 😀 رو بزن تا ایموجی‌ها بیان.'}</span>
+        </div>
+      )}
     </div>
   );
 }
