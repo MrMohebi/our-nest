@@ -32,6 +32,8 @@ async function launch(): Promise<Browser> {
 
 const browser = await launch();
 const errors: string[] = [];
+// Console errors a step expects on purpose (see E2E.allowError).
+const allowed = new Set<string>();
 
 async function phone(name: string, scheme: 'light' | 'dark' = 'light'): Promise<{ ctx: BrowserContext; page: Page }> {
   const ctx = await browser.newContext({
@@ -46,7 +48,7 @@ async function phone(name: string, scheme: 'light' | 'dark' = 'light'): Promise<
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
   page.on('console', (m) => {
-    if (m.type() === 'error' && !m.text().includes('401')) errors.push(`${name} console: ${m.text()}`);
+    if (m.type() === 'error' && !m.text().includes('401') && ![...allowed].some((a) => m.text().includes(a))) errors.push(`${name} console: ${m.text()}`);
   });
   return { ctx, page };
 }
@@ -151,7 +153,17 @@ step('hearts screen', async () => {
 const only = process.env.E2E_ONLY;
 for (const f of fs.readdirSync(import.meta.dirname).filter((f) => /^feature-.*\.ts$/.test(f)).sort()) {
   if (only && !f.startsWith(only)) continue;
-  (await import(path.join(import.meta.dirname, f))).default({ step, a, b, base, shot });
+  (await import(path.join(import.meta.dirname, f))).default({
+    step,
+    a,
+    b,
+    base,
+    shot,
+    allowError: (text: string) => {
+      allowed.add(text);
+      return () => void allowed.delete(text);
+    },
+  });
 }
 
 let failed = false;

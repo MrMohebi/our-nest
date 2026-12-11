@@ -7,4 +7,6 @@ export interface E2E {
   b: Page;
   base: string;
   shot: (page: Page, name: string, fullPage?: boolean) => Promise<void>;
+  /** Lets a browser console error containing `text` through (an intentional failure); call the result to stop. */
+  allowError: (text: string) => () => void;
 }

@@ -5,13 +5,13 @@ import { signedIn } from '../lib/store.ts';
 import { EmojiPicker, Field, Segmented } from '../ui/components.tsx';
 import { DateField } from '../ui/DatePicker.tsx';
 
-type Mode = 'create' | 'join' | 'login';
+type Mode = 'create' | 'join' | 'login' | 'recover';
 
 export function Auth() {
   const invite = new URLSearchParams(location.search).get('invite')?.toUpperCase() ?? '';
   const [boot, setBoot] = useState<{ hasNest: boolean; canCreateNest: boolean } | null>(null);
   const [mode, setMode] = useState<Mode>(invite ? 'join' : 'login');
-  const [form, setForm] = useState({ name: '', username: '', password: '', avatar: AVATARS[0] as string, inviteCode: invite, startedOn: undefined as string | undefined });
+  const [form, setForm] = useState({ name: '', username: '', password: '', avatar: AVATARS[0] as string, inviteCode: invite, startedOn: undefined as string | undefined, code: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -34,7 +34,9 @@ export function Auth() {
       const session =
         mode === 'login'
           ? await api<Session>('POST', '/api/auth/login', { username: form.username, password: form.password })
-          : await api<Session>('POST', '/api/auth/register', {
+          : mode === 'recover'
+            ? await api<Session>('POST', '/api/recovery/reset', { username: form.username, code: form.code, password: form.password })
+            : await api<Session>('POST', '/api/auth/register', {
               name: form.name,
               username: form.username,
               password: form.password,
@@ -65,7 +67,19 @@ export function Auth() {
       </div>
 
       <form className="card auth-card stack" onSubmit={submit}>
-        <Segmented value={mode} options={modes} onChange={(m) => (setMode(m), setError(''))} />
+        {mode === 'recover' ? (
+          <>
+            <div className="row between">
+              <b>بازیابی رمز 🔑</b>
+              <button type="button" className="link" onClick={() => (setMode('login'), setError(''))}>
+                برگشت به ورود
+              </button>
+            </div>
+            <p className="muted small">از همسرت بخواه توی «تنظیمات» دکمه‌ی «ساختن کد بازیابی» رو بزنه و کد ۶ رقمی رو بهت بده. کد فقط ۱۵ دقیقه و یک بار کار می‌کنه.</p>
+          </>
+        ) : (
+          <Segmented value={mode} options={modes} onChange={(m) => (setMode(m), setError(''))} />
+        )}
 
         {mode === 'create' && <p className="muted small">یکی از شما آشیونه رو می‌سازه و یه کد دعوت می‌گیره؛ اون یکی با همین کد وارد می‌شه.</p>}
         {mode === 'join' && (
@@ -74,7 +88,7 @@ export function Auth() {
           </Field>
         )}
 
-        {mode !== 'login' && (
+        {mode !== 'login' && mode !== 'recover' && (
           <>
             <Field label="اسمت (همونی که همسرت می‌بینه)">
               <input className="input" value={form.name} onChange={(e) => set('name')(e.target.value)} placeholder="مثلاً سارا" maxLength={40} required />
@@ -85,10 +99,15 @@ export function Auth() {
           </>
         )}
 
-        <Field label="نام کاربری" hint={mode !== 'login' ? 'برای ورود لازمه؛ فارسی یا انگلیسی' : undefined}>
+        <Field label="نام کاربری" hint={mode === 'create' || mode === 'join' ? 'برای ورود لازمه؛ فارسی یا انگلیسی' : undefined}>
           <input className="input" value={form.username} onChange={(e) => set('username')(e.target.value)} autoCapitalize="none" autoCorrect="off" autoComplete="username" required minLength={2} maxLength={30} />
         </Field>
-        <Field label="رمز" hint={mode !== 'login' ? 'حداقل ۴ حرف یا عدد' : undefined}>
+        {mode === 'recover' && (
+          <Field label="کد بازیابی">
+            <input className="input ltr code-input" aria-label="کد بازیابی" value={form.code} onChange={(e) => set('code')(e.target.value)} inputMode="numeric" autoComplete="one-time-code" placeholder="۱۲۳۴۵۶" maxLength={12} required />
+          </Field>
+        )}
+        <Field label={mode === 'recover' ? 'رمز جدید' : 'رمز'} hint={mode !== 'login' ? 'حداقل ۴ حرف یا عدد' : undefined}>
           <input className="input" type="password" value={form.password} onChange={(e) => set('password')(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={4} />
         </Field>
 
@@ -100,8 +119,13 @@ export function Auth() {
 
         {error && <div className="form-error">{error}</div>}
         <button className="btn block" disabled={busy}>
-          {busy ? '…' : mode === 'login' ? 'ورود' : mode === 'join' ? 'پیوستن به آشیونه 💞' : 'ساختن آشیونه 🏡'}
+          {busy ? '…' : mode === 'login' ? 'ورود' : mode === 'recover' ? 'عوض کردن رمز و ورود 🔑' : mode === 'join' ? 'پیوستن به آشیونه 💞' : 'ساختن آشیونه 🏡'}
         </button>
+        {mode === 'login' && (
+          <button type="button" className="link auth-forgot" onClick={() => (setMode('recover'), setError(''))}>
+            رمزم یادم رفته
+          </button>
+        )}
       </form>
     </div>
   );

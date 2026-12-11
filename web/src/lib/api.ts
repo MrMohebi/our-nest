@@ -48,6 +48,8 @@ const MESSAGES: Record<string, string> = {
   invalid: 'یه چیزی درست وارد نشده.',
   not_an_image: 'این فایل عکس نیست.',
   too_large: 'فایل خیلی بزرگه.',
+  invalid_code: 'کد درست نیست یا منقضی شده. یه کد تازه از همسرت بگیر.',
+  no_partner: 'هنوز همسرت به آشیونه نپیوسته.',
 };
 
 export function errorText(err: unknown): string {

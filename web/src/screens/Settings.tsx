@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AVATARS, PREF_KEYS, type PrefKey, type Session } from '../../../shared/schema.ts';
 import { api, errorText } from '../lib/api.ts';
+import { fa } from '../lib/fa.ts';
 import { disablePush, enablePush, pushState, type PushState } from '../lib/push.ts';
 import { getTheme, setTheme, type Theme } from '../lib/theme.ts';
 import { logout, setSession, toast, useNest } from '../lib/store.ts';
@@ -51,6 +52,76 @@ export function InviteCard() {
         </button>
       </div>
     </div>
+  );
+}
+
+/** The signed-in partner makes a one-time code so the other can set a new password. */
+function PartnerRecovery() {
+  const { session } = useNest();
+  const partner = session!.partner;
+  const [issued, setIssued] = useState<{ code: string; expiresAt: number } | null>(null);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!issued) return;
+    const t = setInterval(() => tick((x) => x + 1), 15_000);
+    return () => clearInterval(t);
+  }, [issued]);
+  if (!partner) return null;
+
+  const minutesLeft = issued ? Math.ceil((issued.expiresAt - Date.now()) / 60_000) : 0;
+  const expired = issued !== null && minutesLeft <= 0;
+  const issue = async () => {
+    try {
+      setIssued(await api<{ code: string; expiresAt: number }>('POST', '/api/recovery/issue'));
+    } catch (err) {
+      toast(errorText(err));
+    }
+  };
+  const share = async () => {
+    if (!issued) return;
+    const text = `کد بازیابی رمز آشیونه: ${issued.code}`;
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else {
+        await navigator.clipboard.writeText(issued.code);
+        toast('کپی شد');
+      }
+    } catch {
+      /* cancelled */
+    }
+  };
+
+  return (
+    <Section title={`🔑 رمز ${partner.name} یادش رفته؟`}>
+      <div className="card stack">
+        {!issued || expired ? (
+          <>
+            <p className="muted small">
+              یه کد ۶ رقمی بساز و به {partner.name} بده تا توی صفحه‌ی ورود «رمزم یادم رفته» رو بزنه و یه رمز تازه بذاره. کد ۱۵ دقیقه و فقط یک بار کار می‌کنه.
+            </p>
+            {expired && <p className="small">کد قبلی منقضی شد.</p>}
+            <button className="btn ghost" onClick={() => void issue()}>
+              ساختن کد بازیابی
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="recovery-code ltr" aria-label="کد بازیابی">
+              {issued.code}
+            </div>
+            <p className="muted small center">تا {fa(minutesLeft)} دقیقه‌ی دیگه معتبره. فقط به خود {partner.name} بده.</p>
+            <div className="row gap">
+              <button className="btn small grow" onClick={() => void share()}>
+                <Icon name="share" size={16} /> فرستادن کد
+              </button>
+              <button className="btn small ghost grow" onClick={() => void issue()}>
+                یه کد تازه
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </Section>
   );
 }
 
@@ -215,6 +286,8 @@ export function Settings() {
       </Section>
 
       <Notifications />
+
+      <PartnerRecovery />
 
       <Section title="ظاهر">
         <Segmented

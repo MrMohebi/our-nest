@@ -16,7 +16,8 @@
     "typecheck": "tsc -p tsconfig.server.json && tsc -p tsconfig.web.json",
     "test": "node --disable-warning=ExperimentalWarning --test 'tests/unit/*.test.ts' 'tests/server/*.test.ts'",
     "test:e2e": "node --disable-warning=ExperimentalWarning tests/e2e/smoke.ts",
-    "icons": "node scripts/icons.ts"
+    "icons": "node scripts/icons.ts",
+    "reset-password": "node --disable-warning=ExperimentalWarning server/cli/reset-password.ts"
   },
   "dependencies": {
     "express": "^5.3.0",

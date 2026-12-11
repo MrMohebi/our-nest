@@ -45,6 +45,21 @@ Changes appear on the other phone instantly. Anything added while offline is sen
 4. **Android:** open it in Chrome and accept the install prompt, or choose ⋮ → **Install app**.
 5. In the app, turn notifications on. Settings has a test notification and a switch for each kind of notification.
 
+## Forgotten passwords
+
+Your partner vouches for you:
+
+1. The partner who is still signed in opens Settings and taps «ساختن کد بازیابی» (make a recovery code) to get a 6-digit code.
+2. On the sign-in screen you tap «رمزم یادم رفته» (I forgot my password) and enter your username, the code and a new password.
+
+A code works once, for 15 minutes, and is cancelled after 5 wrong tries. Only a hash of it is stored. After the reset, you are signed out on every other device, and your partner gets a notification.
+
+If both of you forget, whoever runs the server can reset a password (it prints a random one when none is given):
+
+```sh
+docker compose exec nest npm run reset-password -- sara [new-password]
+```
+
 ## Running the server
 
 You need:

@@ -406,3 +406,17 @@
   background: var(--faint);
   vertical-align: middle;
 }
+
+/* ---------- password recovery ---------- */
+
+.auth-forgot {
+  align-self: center;
+}
+.recovery-code {
+  text-align: center;
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: 10px;
+  color: var(--rose-deep);
+  padding: 6px 0 0;
+}

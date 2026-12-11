@@ -263,3 +263,62 @@ describe('scheduler', () => {
     assert.ok(fs.existsSync(`${srv.dataDir}/backups/nest-2025-03-21.db`));
   });
 });
+
+describe('password recovery', () => {
+  let srv: Srv;
+  let p: Awaited<ReturnType<typeof pair>>;
+  before(async () => {
+    srv = await startServer();
+    p = await pair(srv);
+  });
+  after(() => srv.stop());
+
+  const reset = (code: string, password = 'new1') => srv.client().post('/api/recovery/reset', { username: 'sara', code, password });
+
+  test('only a signed-in partner can issue a code, and it is 6 digits', async () => {
+    assert.equal((await srv.client().post('/api/recovery/issue')).status, 401);
+    const r = await p.a.post('/api/recovery/issue');
+    assert.equal(r.status, 200);
+    assert.match(r.body.code, /^\d{6}$/);
+    assert.equal(r.body.for.name, 'سارا');
+  });
+
+  test('the right code sets a new password once, signs out old devices and tells the partner', async () => {
+    const { body } = await p.a.post('/api/recovery/issue');
+    srv.sent.length = 0;
+    const ok = await reset(body.code, 'تازه۱۲');
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.me.name, 'سارا');
+    assert.equal((await p.b.get('/api/me')).status, 401, "Sara's old session is signed out");
+    assert.equal((await srv.client().post('/api/auth/login', { username: 'sara', password: '1234' })).status, 401);
+    assert.equal((await srv.client().post('/api/auth/login', { username: 'sara', password: 'تازه12' })).status, 200);
+    await wait(20);
+    assert.ok(srv.sent.some((s) => s.endpoint.endsWith('/a') && s.payload.tag === 'recovery'), 'Ali is notified');
+    assert.ok(!srv.sent.some((s) => s.endpoint.endsWith('/b')), "Sara's old devices no longer get notifications");
+    assert.equal((await reset(body.code)).status, 400, 'a code works only once');
+  });
+
+  test('five wrong tries cancel the code', async () => {
+    const { body } = await p.a.post('/api/recovery/issue');
+    const wrong = body.code === '000000' ? '111111' : '000000';
+    for (let i = 0; i < 5; i++) assert.equal((await reset(wrong)).status, 400);
+    assert.equal((await reset(body.code)).status, 400, 'even the right code fails after 5 wrong tries');
+  });
+
+  test('codes expire after 15 minutes and only work for the person they were issued for', async () => {
+    const { body } = await p.a.post('/api/recovery/issue');
+    srv.nest.db.raw.prepare('UPDATE recovery_codes SET expires_at = ?').run(Date.now() - 1);
+    assert.equal((await reset(body.code)).status, 400);
+    const fresh = await p.a.post('/api/recovery/issue');
+    const asAli = await srv.client().post('/api/recovery/reset', { username: 'ali', code: fresh.body.code, password: 'hijack' });
+    assert.equal(asAli.status, 400, "Sara's code cannot reset Ali's password");
+  });
+
+  test('the server owner can reset a password from the command line', async () => {
+    const { resetPassword } = await import('../../server/cli/reset-password.ts');
+    const r = resetPassword(srv.dataDir, 'SARA');
+    assert.match(r.password, /^\d{8}$/);
+    assert.equal((await srv.client().post('/api/auth/login', { username: 'sara', password: r.password })).status, 200);
+    assert.throws(() => resetPassword(srv.dataDir, 'nobody'), /No user/);
+  });
+});

@@ -19,6 +19,7 @@ import { createHeartNotifier, onItemWritten, partnerOf } from './events.ts';
 import { createHub } from './hub.ts';
 import { createPush, type Transport } from './push.ts';
 import { createScheduler } from './scheduler.ts';
+import { issueCode, redeemCode, setPassword } from './recovery.ts';
 
 /** Persian/Arabic digits and letters -> one canonical form, so "۱۲۳۴" and "1234" match. */
 export function normalize(s: string): string {
@@ -52,6 +53,11 @@ const profileBody = z.object({
 });
 const passwordBody = z.object({ current: password, next: password });
 const nestBody = z.object({ startedOn: day.nullable() });
+const recoveryBody = z.object({
+  username,
+  code: z.string().transform((s) => normalize(s).replace(/\s/g, '')).pipe(z.string().regex(/^\d{6}$/)),
+  password,
+});
 const itemBody = z.object({ kind: z.enum(KINDS as [Kind, ...Kind[]]), data: z.unknown() });
 const subscriptionBody = z.object({
   endpoint: z.string().url().max(1000),
@@ -220,6 +226,35 @@ export function createApp({ config, pushTransport }: AppOptions) {
     if (!verifyPassword(body.current, user.pass_hash)) throw new HttpError(401, 'wrong_credentials');
     db.raw.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').run(hashPassword(body.next), user.id);
     res.json({ ok: true });
+  });
+
+  // ---------- password recovery (the partner vouches) ----------
+
+  app.post('/api/recovery/issue', auth, (_req, res) => {
+    const user = me(res);
+    const partner = partnerOf(db, user);
+    if (!partner) throw new HttpError(404, 'no_partner');
+    const { code, expiresAt } = issueCode(db, partner.id, user.id, Date.now());
+    res.json({ code, expiresAt, for: pub(partner) });
+  });
+
+  app.post('/api/recovery/reset', json, (req, res) => {
+    const now = Date.now();
+    const key = `recovery|${req.ip}`;
+    if (limiter.blocked(key, now)) throw new HttpError(429, 'too_many_attempts');
+    const body = recoveryBody.safeParse(req.body);
+    if (!body.success) throw new HttpError(400, 'invalid_code');
+    const user = db.userByName(body.data.username);
+    if (!user || !redeemCode(db, user.id, body.data.code, now)) {
+      limiter.fail(key, now);
+      throw new HttpError(400, 'invalid_code');
+    }
+    setPassword(db, user.id, body.data.password);
+    setSessionCookie(res, createSession(db, user.id, now), secureCookies);
+    const partner = partnerOf(db, user);
+    // Security notice: always sent, whatever the notification settings.
+    if (partner) void push.notify(partner.id, { title: '🔑 رمز عوض شد', body: `${user.name} با کد بازیابی رمزش رو عوض کرد`, tag: 'recovery', url: '/settings' });
+    res.json(session(db.userById(user.id)!));
   });
 
   app.patch('/api/nest', auth, json, (req, res) => {
