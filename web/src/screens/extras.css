@@ -1,0 +1,263 @@
+/* Search, calendar view and monthly recap. */
+
+/* ---------- search ---------- */
+
+.search-box {
+  position: relative;
+  margin-bottom: 6px;
+}
+.search-box svg {
+  position: absolute;
+  inset-inline-start: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.search-box .input {
+  padding-inline-start: 44px;
+}
+.search-box input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+.search-hit .meta {
+  margin-top: 2px;
+}
+.search-hit > svg {
+  color: var(--faint);
+  flex-shrink: 0;
+}
+
+/* ---------- calendar ---------- */
+
+.card.month {
+  padding: 12px 10px 14px;
+}
+.month-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.month-title {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--plum);
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+.month-wd {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  padding-bottom: 4px;
+}
+.month-day {
+  min-height: 54px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 4px 0 2px;
+  gap: 1px;
+}
+.month-day.today .month-num {
+  background: var(--rose-soft);
+  color: var(--rose-deep);
+}
+.month-day.on {
+  background: var(--rose);
+  color: #fff;
+}
+.month-day.on .month-num {
+  background: transparent;
+  color: #fff;
+}
+.month-day.holiday .month-num {
+  color: var(--danger);
+}
+.month-day.on.holiday .month-num {
+  color: #fff;
+}
+.month-num {
+  font-weight: 700;
+  font-size: 14.5px;
+  min-width: 26px;
+  border-radius: 99px;
+  line-height: 1.7;
+}
+.month-marks {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  font-size: 11px;
+  line-height: 1.2;
+  min-height: 15px;
+}
+.month-dot {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 99px;
+  background: var(--sky-soft);
+  color: var(--sky);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.month-day.on .month-dot {
+  background: rgba(255, 255, 255, 0.3);
+  color: #fff;
+}
+.month-heart {
+  color: var(--rose);
+  font-size: 10px;
+}
+.month-day.on .month-heart {
+  color: #fff;
+}
+.card.day-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: start;
+  margin: 0;
+  padding: 12px 14px;
+}
+.day-emoji {
+  font-size: 24px;
+}
+.day-caption {
+  display: block;
+}
+.card.day-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+}
+.day-person {
+  display: inline-block;
+  margin-inline-end: 12px;
+}
+
+/* ---------- recap ---------- */
+
+.recap-hero {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 20px 10px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, #f7a3b0 0%, #e5566f 55%, #a83a63 100%);
+  color: #fff;
+  box-shadow: var(--shadow-lg);
+}
+.recap-hero .icon-btn {
+  color: #fff;
+}
+.recap-hero .icon-btn:disabled {
+  opacity: 0.35;
+}
+.recap-kicker {
+  font-size: 12.5px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+.recap-hero h2 {
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1.5;
+}
+.recap-hero p {
+  font-size: 13px;
+  opacity: 0.9;
+}
+.recap-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.recap-grid .card {
+  margin: 0;
+}
+.recap-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding: 14px;
+}
+.recap-tile.hearts {
+  background: linear-gradient(160deg, var(--surface), var(--rose-soft));
+}
+.recap-emoji {
+  font-size: 24px;
+  line-height: 1.4;
+}
+.recap-tile b {
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.4;
+}
+.recap-tile small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.recap-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.recap-split span {
+  white-space: nowrap;
+}
+.recap-mood {
+  font-size: 24px;
+}
+.recap-photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.recap-photos .photo {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  cursor: pointer;
+}
+.recap-closing {
+  text-align: center;
+  margin: 26px 0 8px;
+  font-weight: 800;
+  color: var(--plum);
+}
+
+/* ---------- home: recap card ---------- */
+
+.card.recap-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: start;
+  margin-bottom: 14px;
+  background: linear-gradient(135deg, var(--rose-soft), var(--surface));
+}
+.recap-card > span {
+  font-size: 30px;
+}

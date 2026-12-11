@@ -29,6 +29,9 @@ The app's interface is entirely in Persian: right-to-left, the Shamsi calendar, 
 | Special dates | Birthdays and anniversaries on the Shamsi calendar, with countdowns and notifications a week before, the day before and on the day. Every hundredth day together is celebrated |
 | Mood | Pick a mood each day for your partner to see, with 30 days of history |
 | Memories | Photos and captions, grouped by month |
+| Calendar | A Shamsi month view showing, for each day, the to-dos due, special dates, memories, both moods and the hearts sent |
+| Monthly recap | A summary of each Shamsi month: hearts, tasks done, money saved, notes, repairs, memories, important moments and each person's most common mood. Both get a notification on the first of the month |
+| Search | One search box across everything. It ignores the usual Persian typing differences (Arabic ي/ك, half-spaces, digits), and tapping a result opens that exact item |
 
 Wherever you pick an emoji (your profile picture, categories, goals, special dates), the ➕ button accepts any emoji from the phone's keyboard, including skin tones, flags and families.
 

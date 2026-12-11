@@ -173,6 +173,15 @@ describe('hearts', () => {
     assert.equal(stats.body.streak, 1);
     assert.equal(stats.body.total[p.aId], 5);
 
+    // A calendar range works too, and covers exactly the days asked for.
+    const day = stats.body.days.at(-1).day;
+    const ranged = await p.a.get(`/api/hearts?from=${day}&to=${day}`);
+    assert.equal(ranged.body.days.length, 1);
+    assert.equal(ranged.body.days[0].counts[p.aId], 5);
+    const empty = await p.a.get('/api/hearts?from=2020-01-01&to=2020-01-31');
+    assert.equal(empty.body.days.length, 31);
+    assert.equal(empty.body.today[p.aId], 5, 'today is always today');
+
     await wait(20);
     const toB = srv.sent.filter((s) => s.endpoint.endsWith('/b') && s.payload.tag === 'heart');
     assert.equal(toB.length, 1, 'only the first heart notifies right away');
@@ -229,6 +238,17 @@ describe('scheduler', () => {
     const reminders = srv.sent.filter((s) => s.payload.title.includes('یادآوری'));
     assert.equal(reminders.length, 1);
     assert.ok(reminders[0].endpoint.endsWith('/b'));
+  });
+
+  test('on the first of a Shamsi month both partners hear that the recap is ready, once', async () => {
+    // 10:00 Tehran on 1404/09/01 (2025-11-22).
+    const now = Date.parse('2025-11-22T06:30:00Z');
+    srv.sent.length = 0;
+    await srv.nest.scheduler.tick(now);
+    await srv.nest.scheduler.tick(now + 60_000);
+    const recaps = srv.sent.filter((s) => s.payload.tag === 'recap');
+    assert.equal(recaps.length, 2);
+    assert.match(recaps[0].payload.title, /آبان/);
   });
 
   test('special dates notify both partners on the day and writes a backup', async () => {

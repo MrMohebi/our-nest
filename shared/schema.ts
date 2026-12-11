@@ -166,12 +166,12 @@ export function photoRefs(item: { kind: Kind; data: unknown }): string[] {
 }
 
 export const PREF_KEYS = [
-  'hearts', 'notes', 'todos', 'fixes', 'shopping', 'goals', 'memories', 'moods', 'reminders', 'dates',
+  'hearts', 'notes', 'todos', 'fixes', 'shopping', 'goals', 'memories', 'moods', 'reminders', 'dates', 'recap',
 ] as const;
 export type PrefKey = (typeof PREF_KEYS)[number];
 export const DEFAULT_PREFS: Record<PrefKey, boolean> = {
   hearts: true, notes: true, todos: true, fixes: true, shopping: false,
-  goals: true, memories: true, moods: true, reminders: true, dates: true,
+  goals: true, memories: true, moods: true, reminders: true, dates: true, recap: true,
 };
 
 export const prefsSchema = z.object(

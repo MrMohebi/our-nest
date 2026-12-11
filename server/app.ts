@@ -7,7 +7,7 @@ import {
   AVATARS, DEFAULT_PREFS, KINDS, kindSchemas, photoRefs, prefsSchema,
   type HeartStats, type Item, type Kind, type KindData, type PublicUser, type Session,
 } from '../shared/schema.ts';
-import { addDays, tehranDay } from '../shared/time.ts';
+import { addDays, dayDiff, tehranDay } from '../shared/time.ts';
 import { isEmoji } from '../shared/emoji.ts';
 import {
   COOKIE, FailureLimiter, createSession, destroySession, hashPassword, newId, newInviteCode,
@@ -321,12 +321,21 @@ export function createApp({ config, pushTransport }: AppOptions) {
 
   app.get('/api/hearts', auth, (req, res) => {
     const user = me(res);
-    const days = Math.min(366, Math.max(1, Number(req.query.days) || 30));
     const today = tehranDay();
-    const from = addDays(today, -(days - 1));
+    // Either ?from=YYYY-MM-DD&to=YYYY-MM-DD (a calendar month, at most 400 days) or the last ?days=N days.
+    const range = z.object({ from: day, to: day }).safeParse(req.query);
+    let from: string;
+    let days: number;
+    if (range.success && range.data.from <= range.data.to && dayDiff(range.data.from, range.data.to) < 400) {
+      from = range.data.from;
+      days = dayDiff(from, range.data.to) + 1;
+    } else {
+      days = Math.min(366, Math.max(1, Number(req.query.days) || 30));
+      from = addDays(today, -(days - 1));
+    }
     const rows = db.raw
-      .prepare('SELECT day, from_user, COUNT(*) AS n FROM hearts WHERE nest_id = ? AND day >= ? GROUP BY day, from_user ORDER BY day')
-      .all(user.nest_id, from) as { day: string; from_user: string; n: number }[];
+      .prepare('SELECT day, from_user, COUNT(*) AS n FROM hearts WHERE nest_id = ? AND day >= ? AND day <= ? GROUP BY day, from_user ORDER BY day')
+      .all(user.nest_id, from, addDays(from, days - 1)) as { day: string; from_user: string; n: number }[];
     const byDay = new Map<string, Record<string, number>>();
     for (const r of rows) byDay.set(r.day, { ...byDay.get(r.day), [r.from_user]: r.n });
     const totals = db.raw
@@ -345,7 +354,7 @@ export function createApp({ config, pushTransport }: AppOptions) {
     }
 
     const stats: HeartStats = {
-      today: byDay.get(today) ?? {},
+      today: heartsToday(user.nest_id),
       days: Array.from({ length: days }, (_, i) => {
         const d = addDays(from, i);
         return { day: d, counts: byDay.get(d) ?? {} };

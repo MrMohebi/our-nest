@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
@@ -26,3 +26,20 @@ export function useRoute(): string {
 navigator.serviceWorker?.addEventListener('message', (e) => {
   if (e.data?.type === 'navigate' && typeof e.data.url === 'string') navigate(e.data.url);
 });
+
+/**
+ * Opens one item when the screen was reached with `?open=<id>` (from search or the calendar),
+ * then drops the parameter so going back or refreshing doesn't reopen it.
+ */
+export function useOpenParam(onOpen: (id: string) => void) {
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const id = params.get('open');
+    if (!id) return;
+    params.delete('open');
+    const rest = params.toString();
+    history.replaceState(history.state, '', location.pathname + (rest ? `?${rest}` : ''));
+    onOpen(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+}

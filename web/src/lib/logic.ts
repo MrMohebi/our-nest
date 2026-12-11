@@ -78,4 +78,10 @@ export function daysTogether(startedOn: string | null | undefined, today: string
   return d >= 0 ? d : null;
 }
 
+/** A to-do's due date: `date` for single-day to-dos, `endDate` for older ranges, none for 'someday'. */
+export function todoDue(d: KindData['todo']): string | undefined {
+  if (d.scope === 'someday') return undefined;
+  return d.scope === 'range' ? (d.endDate ?? d.date) : d.date;
+}
+
 export const moodId = (userId: string, day: string) => `mood-${userId}-${day}`;

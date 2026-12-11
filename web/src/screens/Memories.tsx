@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Item } from '../../../shared/schema.ts';
 import { tehranDay } from '../../../shared/time.ts';
 import { fa, jdate, jmonth } from '../lib/fa.ts';
+import { useOpenParam } from '../lib/router.ts';
 import { itemsOf, put, remove, useNest } from '../lib/store.ts';
 import { DangerButton, Empty, Fab, Field, Photo, PhotoViewer, Screen, Sheet, usePeople, usePhotoUpload } from '../ui/components.tsx';
 import { DateField } from '../ui/DatePicker.tsx';
@@ -102,6 +103,7 @@ function MemoryCard({ m, onEdit, onPhoto }: { m: Item<'memory'>; onEdit: () => v
 export function Memories() {
   const s = useNest();
   const [open, setOpen] = useState<Item<'memory'> | 'new' | null>(null);
+  useOpenParam((id) => s.items[id]?.kind === 'memory' && setOpen(s.items[id] as Item<'memory'>));
   const [viewer, setViewer] = useState<{ ids: string[]; start: number } | null>(null);
 
   const groups = useMemo(() => {

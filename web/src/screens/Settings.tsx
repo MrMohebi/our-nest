@@ -19,6 +19,7 @@ const PREF_LABELS: Record<PrefKey, string> = {
   memories: '📸 خاطره‌های جدید',
   moods: '🌤️ حال‌وهوای همسرم',
   dates: '🎂 روزهای خاص',
+  recap: '📖 خلاصه‌ی ماهانه',
 };
 
 export function InviteCard() {

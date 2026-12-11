@@ -3,6 +3,7 @@ import type { Item, KindData } from '../../../shared/schema.ts';
 import { dayDiff, tehranDay } from '../../../shared/time.ts';
 import { fa, inDays, jdate, timeAgo, tomanShort, toman } from '../lib/fa.ts';
 import { goalSaved } from '../lib/logic.ts';
+import { useOpenParam } from '../lib/router.ts';
 import { itemsOf, put, remove, toast, useNest } from '../lib/store.ts';
 import { DangerButton, EmojiPicker, Empty, Fab, Field, MoneyInput, Photo, PhotoPicker, Progress, Screen, Section, Segmented, Sheet, usePeople } from '../ui/components.tsx';
 import { DateField } from '../ui/DatePicker.tsx';
@@ -215,6 +216,7 @@ export function Goals() {
   const { items } = useNest();
   const [openId, setOpenId] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
+  useOpenParam((id) => items[id]?.kind === 'goal' && setOpenId(id));
   const [adding, setAdding] = useState(0);
 
   const goals = useMemo(

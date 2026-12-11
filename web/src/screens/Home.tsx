@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MOODS } from '../../../shared/schema.ts';
+import { JALALI_MONTHS, dayToJalali } from '../../../shared/jalali.ts';
+import { defaultRecapMonth, recapSeenKey } from './Recap.tsx';
+import './extras.css';
 import { tehranDay } from '../../../shared/time.ts';
 import { fa, greeting, inDays, jdate, tomanShort } from '../lib/fa.ts';
 import { completeTodo, daysTogether, goalSaved, todoBucket, upcomingDates } from '../lib/logic.ts';
@@ -106,6 +109,24 @@ function SetupCards() {
   return cards.length ? <div className="stack setup">{cards}</div> : null;
 }
 
+/** In the first week of a Shamsi month, offers last month's recap until it has been opened. */
+function RecapCard() {
+  const today = tehranDay();
+  if (dayToJalali(today).jd > 7) return null;
+  const { jy, jm } = defaultRecapMonth(today);
+  if (dismissed(recapSeenKey(jy, jm))) return null;
+  return (
+    <button className="card recap-card" onClick={() => navigate(`/recap?m=${jy}-${jm}`)}>
+      <span>📖</span>
+      <div className="grow">
+        <b>خلاصه‌ی {JALALI_MONTHS[jm - 1]} ما آماده‌ست</b>
+        <p className="muted small">ببین این ماه چقدر قلب، کار و خاطره داشتیم 💝</p>
+      </div>
+      <Icon name="next" />
+    </button>
+  );
+}
+
 export function Home() {
   const s = useNest();
   const { me, partner, whoAvatar } = usePeople();
@@ -140,11 +161,15 @@ export function Home() {
             {greeting()}، {me.name}
           </h1>
         </div>
+        <button className="icon-btn" onClick={() => navigate('/search')} aria-label="جستجو">
+          <Icon name="search" />
+        </button>
         <button className="icon-btn" onClick={() => navigate('/settings')} aria-label="تنظیمات">
           <Icon name="settings" />
         </button>
       </header>
 
+      <RecapCard />
       <SetupCards />
 
       <section className="card couple">

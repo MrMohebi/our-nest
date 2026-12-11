@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { FIX_PLACES, type Item, type KindData } from '../../../shared/schema.ts';
 import { tehranDay } from '../../../shared/time.ts';
 import { fa, jdate, tomanShort, toman } from '../lib/fa.ts';
-import { navigate } from '../lib/router.ts';
+import { navigate, useOpenParam } from '../lib/router.ts';
 import { itemsOf, patch, put, remove, toast, useNest } from '../lib/store.ts';
 import { Chip, Chips, DangerButton, Empty, Fab, Field, MoneyInput, NumberInput, Photo, PhotoPicker, PersonPicker, Screen, Segmented, Sheet, usePeople } from '../ui/components.tsx';
 import { Icon } from '../ui/icons.tsx';
@@ -222,6 +222,12 @@ export function Fixes() {
   const { items } = useNest();
   const [tab, setTab] = useState<Status>('open');
   const [editing, setEditing] = useState<string | null>(null);
+  useOpenParam((id) => {
+    const it = items[id];
+    if (it?.kind !== 'fix') return;
+    setTab((it as Item<'fix'>).data.status);
+    setEditing(id);
+  });
   const [adding, setAdding] = useState(0);
 
   const all = useMemo(() => itemsOf(items, 'fix'), [items]);

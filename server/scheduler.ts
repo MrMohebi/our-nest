@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { photoRefs, type KindData } from '../shared/schema.ts';
-import { dayToJalali } from '../shared/jalali.ts';
+import { JALALI_MONTHS, dayToJalali } from '../shared/jalali.ts';
 import { dayDiff, nextOccurrence, tehranDay, tehranHour } from '../shared/time.ts';
 import type { Db } from './db.ts';
 import type { Push } from './push.ts';
@@ -52,6 +52,19 @@ export function createScheduler(db: Db, push: Push, dataDir: string) {
         payload = { title: `${d.emoji} یک هفته تا ${d.title}`, body: 'وقت برنامه‌ریزیه ✨' };
       }
       for (const id of usersOf(item.nestId)) await push.notify(id, { ...payload, tag: `date-${item.id}`, url: '/dates' }, 'dates');
+    }
+
+    // On the first day of each Shamsi month: last month's recap is ready.
+    const j = dayToJalali(today);
+    if (j.jd === 1) {
+      const lastMonth = JALALI_MONTHS[(j.jm + 10) % 12];
+      for (const { id: nestId } of db.raw.prepare('SELECT id FROM nests').all() as { id: string }[]) {
+        const key = `recap:${nestId}:${j.jy}-${j.jm}`;
+        if (db.wasSent(key)) continue;
+        db.markSent(key, now);
+        for (const id of usersOf(nestId))
+          await push.notify(id, { title: `📖 خلاصه‌ی ${lastMonth} ما آماده‌ست`, body: 'ببین این ماه چقدر قلب و خاطره داشتیم 💝', tag: 'recap', url: '/recap' }, 'recap');
+      }
     }
 
     // Every hundredth day together.

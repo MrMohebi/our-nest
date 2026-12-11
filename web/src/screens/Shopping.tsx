@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { BUILTIN_CATEGORIES, type Item, type KindData } from '../../../shared/schema.ts';
 import { fa, tomanShort } from '../lib/fa.ts';
-import { navigate } from '../lib/router.ts';
+import { navigate, useOpenParam } from '../lib/router.ts';
 import { itemsOf, patch, put, remove, toast, useNest } from '../lib/store.ts';
 import { Check, Chip, Chips, DangerButton, Empty, EmojiPicker, Field, MoneyInput, Screen, Sheet, usePeople } from '../ui/components.tsx';
 import { Icon } from '../ui/icons.tsx';
@@ -244,6 +244,7 @@ export function Shopping() {
   const { all: allCategories, visible: categories } = useCategories(s.items);
   const [chosenFilter, setFilter] = useState<string>('all');
   const [editing, setEditing] = useState<Item<'shopping'> | null>(null);
+  useOpenParam((id) => s.items[id]?.kind === 'shopping' && setEditing(s.items[id] as Item<'shopping'>));
   const [manage, setManage] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const [title, setTitle] = useState('');

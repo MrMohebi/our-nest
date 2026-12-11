@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { NOTE_COLORS, type Item, type NoteColor } from '../../../shared/schema.ts';
 import { timeAgo } from '../lib/fa.ts';
+import { useOpenParam } from '../lib/router.ts';
 import { itemsOf, patch, put, remove, toast, useNest } from '../lib/store.ts';
 import { DangerButton, Empty, Fab, Field, Screen, Segmented, Sheet, Toggle, usePeople } from '../ui/components.tsx';
 import './love.css';
@@ -87,6 +88,7 @@ export function Notes() {
   const { me, partner, whoAvatar } = usePeople();
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<Item<'note'> | 'new' | null>(null);
+  useOpenParam((id) => s.items[id]?.kind === 'note' && setOpen(s.items[id] as Item<'note'>));
   // Notes that were new when they arrived on this screen keep their badge for this visit.
   const [fresh, setFresh] = useState<Set<string>>(() => new Set());
 

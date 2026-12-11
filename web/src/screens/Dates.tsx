@@ -5,7 +5,7 @@ import { tehranDay } from '../../../shared/time.ts';
 import { api, errorText } from '../lib/api.ts';
 import { fa, inDays, jdate } from '../lib/fa.ts';
 import { daysTogether, upcomingDates } from '../lib/logic.ts';
-import { navigate } from '../lib/router.ts';
+import { navigate, useOpenParam } from '../lib/router.ts';
 import { itemsOf, put, remove, setSession, toast, useNest } from '../lib/store.ts';
 import type { Session } from '../../../shared/schema.ts';
 import { DangerButton, Empty, EmojiPicker, Fab, Field, Screen, Section, Segmented, Sheet, Toggle } from '../ui/components.tsx';
@@ -136,6 +136,7 @@ export function Dates() {
   const s = useNest();
   const today = tehranDay();
   const [open, setOpen] = useState<Item<'date'> | 'new' | null>(null);
+  useOpenParam((id) => s.items[id]?.kind === 'date' && setOpen(s.items[id] as Item<'date'>));
 
   const { upcoming, past } = useMemo(() => {
     const upcoming = upcomingDates(s.items, today);

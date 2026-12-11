@@ -7,6 +7,9 @@ import { Toaster } from './ui/components.tsx';
 import { HeartRain } from './ui/hearts.tsx';
 import { Icon } from './ui/icons.tsx';
 import { Auth } from './screens/Auth.tsx';
+import { CalendarView } from './screens/CalendarView.tsx';
+import { Recap } from './screens/Recap.tsx';
+import { Search } from './screens/Search.tsx';
 import { Dates } from './screens/Dates.tsx';
 import { Fixes } from './screens/Fixes.tsx';
 import { Goals } from './screens/Goals.tsx';
@@ -33,9 +36,12 @@ const ROUTES: Record<string, () => ReactNode> = {
   '/memories': Memories,
   '/more': More,
   '/settings': Settings,
+  '/search': Search,
+  '/calendar': CalendarView,
+  '/recap': Recap,
 };
 
-const MORE_ROUTES = ['/more', '/fixes', '/goals', '/dates', '/moods', '/memories', '/hearts', '/settings'];
+const MORE_ROUTES = ['/more', '/fixes', '/goals', '/dates', '/moods', '/memories', '/hearts', '/settings', '/search', '/calendar', '/recap'];
 
 function Nav() {
   const route = useRoute();

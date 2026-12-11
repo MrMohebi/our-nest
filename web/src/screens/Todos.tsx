@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import type { Item, KindData } from '../../../shared/schema.ts';
 import { addDays, jalaliMonthRange, tehranDay, weekRange } from '../../../shared/time.ts';
 import { clock, fa, jdate, relDay, tehranHM, tehranTime, timeAgo } from '../lib/fa.ts';
-import { BUCKET_LABELS, completeTodo, todoBucket, type Bucket } from '../lib/logic.ts';
+import { BUCKET_LABELS, completeTodo, todoBucket, todoDue, type Bucket } from '../lib/logic.ts';
+import { useOpenParam } from '../lib/router.ts';
 import { itemsOf, patch, put, remove, toast, useNest } from '../lib/store.ts';
 import { Check, Chip, DangerButton, Empty, Fab, Field, PersonPicker, Screen, Segmented, Sheet, Toggle, usePeople } from '../ui/components.tsx';
 import { DateField } from '../ui/DatePicker.tsx';
@@ -25,11 +26,7 @@ const WHEN_LABELS: Record<When, string> = {
   day: 'تاریخ دلخواه',
 };
 
-/** The due date. Older range to-dos are due on their last day. */
-function dueOf(d: Todo): string | undefined {
-  if (d.scope === 'someday') return undefined;
-  return d.scope === 'range' ? (d.endDate ?? d.date) : d.date;
-}
+const dueOf = todoDue;
 
 function dueLabel(d: Todo, today: string): string | null {
   const due = dueOf(d);
@@ -234,6 +231,7 @@ export function Todos() {
   const today = tehranDay();
   const [whoFilter, setWho] = useState<Who>('all');
   const [editing, setEditing] = useState<Item<'todo'> | 'new' | null>(null);
+  useOpenParam((id) => s.items[id]?.kind === 'todo' && setEditing(s.items[id] as Item<'todo'>));
   const [showDone, setShowDone] = useState(false);
 
   const groups = useMemo(() => {
