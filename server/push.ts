@@ -1,6 +1,7 @@
 import * as webpush from 'web-push';
 import { DEFAULT_PREFS, type PrefKey } from '../shared/schema.ts';
 import type { Db } from './db.ts';
+import type { NativeTransport, Platform } from './native-push.ts';
 
 export interface PushPayload {
   title: string;
@@ -19,7 +20,7 @@ export interface Subscription {
 /** Delivers one notification; throws an error with `statusCode` on failure. */
 export type Transport = (sub: Subscription, payload: string) => Promise<void>;
 
-export function createPush(db: Db, subject: string, transport?: Transport) {
+export function createPush(db: Db, subject: string, transport?: Transport, native?: NativeTransport) {
   let vapid = db.getMeta('vapid');
   if (!vapid) {
     vapid = JSON.stringify(webpush.generateVAPIDKeys());
@@ -39,6 +40,8 @@ export function createPush(db: Db, subject: string, transport?: Transport) {
 
   const subsFor = db.raw.prepare('SELECT endpoint, keys FROM push_subs WHERE user_id = ?');
   const dropSub = db.raw.prepare('DELETE FROM push_subs WHERE endpoint = ?');
+  const nativeFor = db.raw.prepare('SELECT token, platform FROM native_push WHERE user_id = ?');
+  const dropNative = db.raw.prepare('DELETE FROM native_push WHERE token = ?');
 
   return {
     publicKey: keys.publicKey,
@@ -54,6 +57,20 @@ export function createPush(db: Db, subject: string, transport?: Transport) {
 
     unsubscribe(endpoint: string) {
       dropSub.run(endpoint);
+    },
+
+    /** A phone running the native app (FCM token on Android, APNs token on iPhone). */
+    subscribeNative(userId: string, token: string, platform: Platform, now: number) {
+      db.raw
+        .prepare(
+          `INSERT INTO native_push (token, user_id, platform, created_at) VALUES (?, ?, ?, ?)
+           ON CONFLICT(token) DO UPDATE SET user_id = excluded.user_id, platform = excluded.platform`,
+        )
+        .run(token, userId, platform, now);
+    },
+
+    unsubscribeNative(token: string) {
+      dropNative.run(token);
     },
 
     hasSubscription(userId: string): boolean {
@@ -83,6 +100,20 @@ export function createPush(db: Db, subject: string, transport?: Transport) {
           }
         }),
       );
+      if (native) {
+        const phones = nativeFor.all(userId) as { token: string; platform: Platform }[];
+        await Promise.all(
+          phones.map(async (ph) => {
+            try {
+              await native(ph.platform, ph.token, payload);
+              delivered += 1;
+            } catch (err) {
+              if ((err as { gone?: boolean }).gone) dropNative.run(ph.token);
+              else console.warn(`[push] ${ph.platform} delivery failed`, (err as Error).message);
+            }
+          }),
+        );
+      }
       return delivered;
     },
   };

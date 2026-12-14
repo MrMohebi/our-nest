@@ -1,7 +1,7 @@
 {
   "name": "our-nest",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "Our Nest (آشیونه ما): a private Persian app for a couple",
   "engines": {
@@ -17,15 +17,29 @@
     "test": "node --disable-warning=ExperimentalWarning --test 'tests/unit/*.test.ts' 'tests/server/*.test.ts'",
     "test:e2e": "node --disable-warning=ExperimentalWarning tests/e2e/smoke.ts",
     "icons": "node scripts/icons.ts",
-    "reset-password": "node --disable-warning=ExperimentalWarning server/cli/reset-password.ts"
+    "reset-password": "node --disable-warning=ExperimentalWarning server/cli/reset-password.ts",
+    "test:native": "node --disable-warning=ExperimentalWarning tests/e2e/native-sim.ts"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/preferences": "^9.0.2",
+    "@capacitor/push-notifications": "^9.0.2",
+    "@capacitor/share": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
     "express": "^5.3.0",
     "web-push": "^4.0.0",
     "ws": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",

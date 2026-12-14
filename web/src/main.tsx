@@ -6,6 +6,8 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import { init } from './lib/store.ts';
 import { applyTheme } from './lib/theme.ts';
+import { isNative, setupNativeShell } from './lib/native.ts';
+import { setupNativePush } from './lib/push.ts';
 
 applyTheme();
 createRoot(document.getElementById('root')!).render(
@@ -14,8 +16,11 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 void init();
+void setupNativeShell();
+setupNativePush();
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// The apps ship the web app themselves, so only browsers use the offline service worker.
+if ('serviceWorker' in navigator && import.meta.env.PROD && !isNative) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('/sw.js').catch(() => {});
   // A new version took over: reload once so the page and the worker match.

@@ -1,9 +1,14 @@
+import fs from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const pkg = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
+
 export default defineConfig({
   root: 'web',
+  // Shown in Settings: the release version in CI builds, package.json otherwise.
+  define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(process.env.VERSION_NAME ?? pkg.version) },
   build: { outDir: '../dist', emptyOutDir: true, target: ['safari16', 'chrome109'] },
   server: {
     host: true,

@@ -4,6 +4,8 @@ import type { HeartStats, Item, Kind, KindData, ServerMessage, Session } from '.
 import { tehranDay } from '../../../shared/time.ts';
 import { ApiError, api } from './api.ts';
 import { uid } from './uid.ts';
+import { loadNative, needsServer, setToken, tapFeedback, wsUrl } from './native.ts';
+import { disablePush } from './push.ts';
 
 /** A change waiting to reach the server. Changes apply locally first, so the app works offline. */
 type Op =
@@ -12,7 +14,8 @@ type Op =
   | { op: 'heart'; id: string };
 
 export interface NestState {
-  status: 'loading' | 'anon' | 'ready';
+  /** 'setup': the app doesn't know its server address yet. */
+  status: 'loading' | 'setup' | 'anon' | 'ready';
   session: Session | null;
   items: Record<string, Item>;
   /** Last server sequence number fully synced. */
@@ -210,7 +213,7 @@ function handle(msg: ServerMessage) {
 function connect() {
   if (state.status !== 'ready' || (ws && ws.readyState <= WebSocket.OPEN)) return;
   clearTimeout(reconnectTimer);
-  const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws`);
+  const socket = new WebSocket(wsUrl());
   ws = socket;
   socket.onopen = () => {
     wsAttempt = 0;
@@ -265,6 +268,8 @@ function start() {
 // ---------- session lifecycle ----------
 
 export async function init() {
+  await loadNative();
+  if (needsServer()) return setState({ status: 'setup' });
   const saved = (await idbGet(STORAGE_KEY).catch(() => undefined)) as Partial<NestState> | undefined;
   if (saved?.session) setState({ ...saved, status: 'ready' } as NestState);
   try {
@@ -280,12 +285,17 @@ export async function init() {
 }
 
 export function signedIn(session: Session) {
+  if (session.token) {
+    void setToken(session.token);
+    delete session.token;
+  }
   setState({ session, status: 'ready', items: {}, seq: 0, outbox: [], hearts: { day: '', counts: {} } });
   start();
 }
 
 async function signedOut() {
   disconnect();
+  await setToken(null);
   await idbDel(STORAGE_KEY).catch(() => {});
   state = { ...state, status: 'anon', session: null, items: {}, seq: 0, outbox: [], online: [], connected: false };
   for (const l of listeners) l();
@@ -293,12 +303,8 @@ async function signedOut() {
 
 export async function logout() {
   try {
-    const reg = await navigator.serviceWorker?.getRegistration();
-    const sub = await reg?.pushManager?.getSubscription();
-    if (sub) {
-      await api('POST', '/api/push/unsubscribe', { endpoint: sub.endpoint }).catch(() => {});
-      await sub.unsubscribe().catch(() => {});
-    }
+    // Stop notifications on this device before the session ends.
+    await disablePush().catch(() => {});
     await api('POST', '/api/auth/logout');
   } catch {
     /* sign out locally anyway */
@@ -355,7 +361,7 @@ export function sendHeart() {
   const counts = state.hearts.day === today ? { ...state.hearts.counts } : {};
   counts[me] = (counts[me] ?? 0) + 1;
   setState({ hearts: { day: today, counts }, outbox: [...state.outbox, { op: 'heart', id: uid('heart') }] });
-  navigator.vibrate?.(25);
+  tapFeedback();
   void flush();
 }
 

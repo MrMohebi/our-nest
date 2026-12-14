@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { AVATARS, type Session } from '../../../shared/schema.ts';
 import { api, errorText } from '../lib/api.ts';
 import { signedIn } from '../lib/store.ts';
+import { forgetServer, isNative, serverUrl } from '../lib/native.ts';
 import { EmojiPicker, Field, Segmented } from '../ui/components.tsx';
 import { DateField } from '../ui/DatePicker.tsx';
 
@@ -127,6 +128,14 @@ export function Auth() {
           </button>
         )}
       </form>
+      {isNative && (
+        <p className="center muted tiny auth-server">
+          سرور: <span className="ltr">{serverUrl().replace(/^https:\/\//, '')}</span> ·{' '}
+          <button type="button" className="link" onClick={async () => (await forgetServer(), location.reload())}>
+            تغییر
+          </button>
+        </p>
+      )}
     </div>
   );
 }

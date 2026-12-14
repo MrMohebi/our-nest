@@ -74,9 +74,24 @@ export function setSessionCookie(res: Response, token: string, secure: boolean) 
   });
 }
 
-export function requireUser(db: Db) {
+/**
+ * The session token of a request. The web app uses the cookie; the native apps send
+ * `Authorization: Bearer <token>` (their WebView origin differs from the server's).
+ * `?token=` is accepted only where headers can't be set (photos in <img>, the WebSocket).
+ */
+export function requestToken(req: Pick<Request, 'headers'> & { query?: unknown }, allowQuery = false): string | undefined {
+  const auth = req.headers.authorization;
+  if (typeof auth === 'string' && auth.startsWith('Bearer ')) return auth.slice(7).trim() || undefined;
+  if (allowQuery) {
+    const q = (req.query as Record<string, unknown> | undefined)?.token;
+    if (typeof q === 'string' && q) return q;
+  }
+  return parseCookies(req.headers.cookie)[COOKIE];
+}
+
+export function requireUser(db: Db, opts: { allowQueryToken?: boolean } = {}) {
   return (req: Request, res: Response, next: NextFunction) => {
-    const user = userFromToken(db, parseCookies(req.headers.cookie)[COOKIE], Date.now());
+    const user = userFromToken(db, requestToken(req, opts.allowQueryToken), Date.now());
     if (!user) {
       res.status(401).json({ error: 'unauthorized' });
       return;

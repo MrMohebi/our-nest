@@ -45,6 +45,15 @@ Changes appear on the other phone instantly. Anything added while offline is sen
 4. **Android:** open it in Chrome and accept the install prompt, or choose ⋮ → **Install app**.
 5. In the app, turn notifications on. Settings has a test notification and a switch for each kind of notification.
 
+## Android and iPhone apps
+
+Besides the web app, there are native Android and iPhone apps built with Capacitor. Pushing a version tag (`v1.2.0`) builds both and publishes them on the [Releases](https://github.com/MrMohebi/our-nest/releases) page:
+
+- **Android:** a signed `.apk` to install directly, and an `.aab` for Google Play.
+- **iPhone:** an unsigned `.ipa` to install with Sideloadly or AltStore. It gets notifications only once it is signed with an Apple Developer account.
+
+The first launch asks for the server address. Installing, notifications (Firebase and APNs) and publishing to the stores are covered in [docs/mobile.md](docs/mobile.md).
+
 ## Forgotten passwords
 
 Your partner vouches for you:

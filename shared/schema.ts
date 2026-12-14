@@ -203,6 +203,8 @@ export interface Session {
   me: Me;
   partner: PublicUser | null;
   nest: NestInfo;
+  /** Only for the native apps, on sign-in: their bearer token. */
+  token?: string;
 }
 
 export interface HeartDay {

@@ -420,3 +420,12 @@
   color: var(--rose-deep);
   padding: 6px 0 0;
 }
+
+/* ---------- native apps ---------- */
+
+.auth-server {
+  margin-top: 14px;
+}
+.server-url {
+  word-break: break-all;
+}

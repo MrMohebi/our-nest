@@ -7,3 +7,7 @@ data/
 *.db-shm
 .env
 docs/screenshots/fail-*.png
+
+# Native app build inputs that must stay private or are generated
+android/app/google-services.json
+dist-native-sim/

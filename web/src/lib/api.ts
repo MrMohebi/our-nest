@@ -1,3 +1,5 @@
+import { apiHeaders, apiUrl, isNative } from './native.ts';
+
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -16,10 +18,10 @@ export async function api<T>(method: string, url: string, body?: unknown): Promi
   let res: Response;
   try {
     const isBlob = body instanceof Blob;
-    res = await fetch(url, {
+    res = await fetch(apiUrl(url), {
       method,
-      credentials: 'same-origin',
-      headers: body === undefined ? {} : { 'content-type': isBlob ? body.type : 'application/json' },
+      credentials: isNative ? 'omit' : 'same-origin',
+      headers: { ...apiHeaders(), ...(body === undefined ? {} : { 'content-type': isBlob ? body.type : 'application/json' }) },
       body: body === undefined ? undefined : isBlob ? body : JSON.stringify(body),
     });
   } catch {

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { AVATARS, PREF_KEYS, type PrefKey, type Session } from '../../../shared/schema.ts';
 import { api, errorText } from '../lib/api.ts';
-import { fa } from '../lib/fa.ts';
+import { forgetServer, isNative, publicUrl, saveBackupFile, serverUrl, shareText } from '../lib/native.ts';
+import { tehranDay } from '../../../shared/time.ts';
+import { fa, faDigits } from '../lib/fa.ts';
 import { disablePush, enablePush, pushState, type PushState } from '../lib/push.ts';
 import { getTheme, setTheme, type Theme } from '../lib/theme.ts';
 import { logout, setSession, toast, useNest } from '../lib/store.ts';
@@ -27,15 +29,11 @@ export function InviteCard() {
   const { session } = useNest();
   const code = session!.nest.inviteCode;
   if (!code) return null;
-  const link = `${location.origin}/?invite=${code}`;
+  const link = `${publicUrl()}/?invite=${code}`;
   const share = async () => {
     const text = `بیا به آشیونه‌مون 💞\nکد دعوت: ${code}\n${link}`;
     try {
-      if (navigator.share) await navigator.share({ title: 'آشیونه ما', text });
-      else {
-        await navigator.clipboard.writeText(text);
-        toast('کپی شد');
-      }
+      if ((await shareText(text)) === 'copied') toast('کپی شد');
     } catch {
       /* cancelled */
     }
@@ -81,11 +79,7 @@ function PartnerRecovery() {
     if (!issued) return;
     const text = `کد بازیابی رمز آشیونه: ${issued.code}`;
     try {
-      if (navigator.share) await navigator.share({ text });
-      else {
-        await navigator.clipboard.writeText(issued.code);
-        toast('کپی شد');
-      }
+      if ((await shareText(text, issued.code)) === 'copied') toast('کپی شد');
     } catch {
       /* cancelled */
     }
@@ -306,18 +300,51 @@ export function Settings() {
       <Section title="پشتیبان">
         <div className="card stack">
           <p className="muted small">سرور هر روز خودش یه نسخه‌ی پشتیبان نگه می‌داره. اینجا هم می‌تونی یه نسخه از همه‌ی نوشته‌ها روی گوشیت بگیری.</p>
-          <a className="btn ghost" href="/api/export" download>
-            <Icon name="download" size={18} /> دریافت فایل پشتیبان
-          </a>
+          {isNative ? (
+            <button
+              className="btn ghost"
+              onClick={async () => {
+                try {
+                  await saveBackupFile(`our-nest-${tehranDay()}.json`, await api('GET', '/api/export'));
+                } catch (err) {
+                  toast(errorText(err));
+                }
+              }}
+            >
+              <Icon name="download" size={18} /> دریافت فایل پشتیبان
+            </button>
+          ) : (
+            <a className="btn ghost" href="/api/export" download>
+              <Icon name="download" size={18} /> دریافت فایل پشتیبان
+            </a>
+          )}
         </div>
       </Section>
+
+      {isNative && (
+        <Section title="سرور">
+          <div className="card stack">
+            <p className="small ltr server-url">{serverUrl()}</p>
+            <button
+              className="btn ghost"
+              onClick={async () => {
+                await logout();
+                await forgetServer();
+                location.reload();
+              }}
+            >
+              تغییر آدرس سرور
+            </button>
+          </div>
+        </Section>
+      )}
 
       <div className="spacer" />
       <button className="btn block danger" onClick={() => void logout()}>
         <Icon name="logout" size={18} /> خروج از حساب
       </button>
       <p className="center muted tiny" style={{ marginTop: 16 }}>
-        آشیونه ما · نسخه‌ی ۱.۰ · ساخته شده با ❤️
+        آشیونه ما · نسخه‌ی {faDigits(import.meta.env.VITE_APP_VERSION ?? '')} · ساخته شده با ❤️
       </p>
     </Screen>
   );

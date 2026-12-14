@@ -36,8 +36,11 @@ export function createHub(db: Db) {
   function attach(server: Server) {
     server.on('upgrade', (req, socket, head) => {
       if (!req.url?.startsWith('/api/ws')) return;
-      const user = userFromToken(db, parseCookies(req.headers.cookie)[COOKIE], Date.now());
-      if (!user || !sameOrigin(req)) {
+      // Native apps pass their token in the URL (a WebSocket can't carry headers from JS);
+      // the web app uses its cookie, which is only trusted from the app's own origin.
+      const queryToken = new URL(req.url, 'http://local').searchParams.get('token');
+      const user = userFromToken(db, queryToken ?? parseCookies(req.headers.cookie)[COOKIE], Date.now());
+      if (!user || (!queryToken && !sameOrigin(req))) {
         socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
         socket.destroy();
         return;

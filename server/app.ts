@@ -11,13 +11,14 @@ import { addDays, dayDiff, tehranDay } from '../shared/time.ts';
 import { isEmoji } from '../shared/emoji.ts';
 import {
   COOKIE, FailureLimiter, createSession, destroySession, hashPassword, newId, newInviteCode,
-  parseCookies, requireUser, setSessionCookie, verifyPassword,
+  requestToken, requireUser, setSessionCookie, verifyPassword,
 } from './auth.ts';
 import type { Config } from './config.ts';
 import { openDb, type Db, type UserRow } from './db.ts';
 import { createHeartNotifier, onItemWritten, partnerOf } from './events.ts';
 import { createHub } from './hub.ts';
 import { createPush, type Transport } from './push.ts';
+import { createNativeTransport, type NativeTransport } from './native-push.ts';
 import { createScheduler } from './scheduler.ts';
 import { issueCode, redeemCode, setPassword } from './recovery.ts';
 
@@ -64,6 +65,9 @@ const subscriptionBody = z.object({
   keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }),
 });
 
+/** WebView origins of the Android (https://localhost) and iOS (capacitor://localhost) apps. */
+const NATIVE_ORIGINS = new Set(['capacitor://localhost', 'https://localhost', 'http://localhost']);
+
 class HttpError extends Error {
   status: number;
   code: string;
@@ -84,12 +88,14 @@ export interface AppOptions {
   config: Config;
   /** Replaces real push delivery (tests). */
   pushTransport?: Transport;
+  /** Replaces FCM/APNs delivery (tests); by default it comes from the environment. */
+  nativeTransport?: NativeTransport;
 }
 
-export function createApp({ config, pushTransport }: AppOptions) {
+export function createApp({ config, pushTransport, nativeTransport }: AppOptions) {
   fs.mkdirSync(path.join(config.dataDir, 'uploads'), { recursive: true });
   const db: Db = openDb(path.join(config.dataDir, 'nest.db'));
-  const push = createPush(db, config.publicUrl ?? 'mailto:nest@our-nest.app', pushTransport);
+  const push = createPush(db, config.publicUrl ?? 'mailto:nest@our-nest.app', pushTransport, nativeTransport ?? createNativeTransport());
   const hub = createHub(db);
   const hearts = createHeartNotifier(push);
   const scheduler = createScheduler(db, push, config.dataDir);
@@ -108,9 +114,28 @@ export function createApp({ config, pushTransport }: AppOptions) {
     next();
   });
 
-  // Requests that change data must come from the app itself.
+  // The native apps run in a WebView whose origin is the app itself. They authenticate with a
+  // bearer token (never cookies), so allowing these origins exposes nothing to other sites.
   app.use('/api', (req, res, next) => {
-    if (req.method === 'GET' || req.method === 'HEAD') return next();
+    const origin = req.get('origin');
+    if (origin && NATIVE_ORIGINS.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Headers', 'authorization, content-type, x-nest-client');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+      res.setHeader('Access-Control-Max-Age', '86400');
+      if (req.method === 'OPTIONS') return void res.status(204).end();
+    }
+    next();
+  });
+
+  // Requests that change data must come from the app itself. A bearer token can't be
+  // attached by another site, so those requests don't need the origin check.
+  app.use('/api', (req, res, next) => {
+    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
+    if (req.headers.authorization?.startsWith('Bearer ')) return next();
+    // The apps' own origins can't be claimed by a website, and their requests carry no cookies.
+    if (NATIVE_ORIGINS.has(req.get('origin') ?? '')) return next();
     const origin = req.get('origin');
     const host = req.get('x-forwarded-host') ?? req.get('host');
     if (origin) {
@@ -125,6 +150,14 @@ export function createApp({ config, pushTransport }: AppOptions) {
 
   const json = express.json({ limit: '256kb' });
   const auth = requireUser(db);
+  const isNative = (req: Request) => req.get('x-nest-client') === 'native';
+  /** Web: a session cookie. Native: the token in the response body (they send it as a bearer token). */
+  const startSession = (req: Request, res: Response, userId: string, now: number) => {
+    const token = createSession(db, userId, now);
+    if (isNative(req)) return { token };
+    setSessionCookie(res, token, secureCookies);
+    return {};
+  };
   const me = (res: Response) => res.locals.user as UserRow;
 
   const pub = (u: UserRow): PublicUser => ({ id: u.id, name: u.name, avatar: u.avatar, username: u.username });
@@ -180,9 +213,9 @@ export function createApp({ config, pushTransport }: AppOptions) {
       return db.userById(id)!;
     });
 
-    setSessionCookie(res, createSession(db, user.id, now), secureCookies);
+    const issued = startSession(req, res, user.id, now);
     if (body.inviteCode) hub.broadcast(user.nest_id, { type: 'session' });
-    res.status(201).json(session(user));
+    res.status(201).json({ ...session(user), ...issued });
   });
 
   app.post('/api/auth/login', json, (req, res) => {
@@ -196,12 +229,11 @@ export function createApp({ config, pushTransport }: AppOptions) {
       throw new HttpError(401, 'wrong_credentials');
     }
     limiter.reset(key);
-    setSessionCookie(res, createSession(db, user.id, now), secureCookies);
-    res.json(session(user));
+    res.json({ ...session(user), ...startSession(req, res, user.id, now) });
   });
 
   app.post('/api/auth/logout', (req, res) => {
-    const token = parseCookies(req.headers.cookie)[COOKIE];
+    const token = requestToken(req);
     if (token) destroySession(db, token);
     res.clearCookie(COOKIE, { path: '/' });
     res.json({ ok: true });
@@ -250,11 +282,11 @@ export function createApp({ config, pushTransport }: AppOptions) {
       throw new HttpError(400, 'invalid_code');
     }
     setPassword(db, user.id, body.data.password);
-    setSessionCookie(res, createSession(db, user.id, now), secureCookies);
+    const issued = startSession(req, res, user.id, now);
     const partner = partnerOf(db, user);
     // Security notice: always sent, whatever the notification settings.
     if (partner) void push.notify(partner.id, { title: '🔑 رمز عوض شد', body: `${user.name} با کد بازیابی رمزش رو عوض کرد`, tag: 'recovery', url: '/settings' });
-    res.json(session(db.userById(user.id)!));
+    res.json({ ...session(db.userById(user.id)!), ...issued });
   });
 
   app.patch('/api/nest', auth, json, (req, res) => {
@@ -413,7 +445,8 @@ export function createApp({ config, pushTransport }: AppOptions) {
     res.status(201).json({ id });
   });
 
-  app.get('/api/uploads/:id', auth, (req, res) => {
+  // <img> tags can't send headers, so the native apps pass ?token= here.
+  app.get('/api/uploads/:id', requireUser(db, { allowQueryToken: true }), (req, res) => {
     const id = itemId.parse(req.params.id);
     const up = db.raw.prepare('SELECT nest_id, mime FROM uploads WHERE id = ?').get(id) as { nest_id: string; mime: string } | undefined;
     if (!up || up.nest_id !== me(res).nest_id) throw new HttpError(404, 'not_found');
@@ -427,6 +460,15 @@ export function createApp({ config, pushTransport }: AppOptions) {
   app.get('/api/push/key', auth, (_req, res) => res.json({ key: push.publicKey }));
   app.post('/api/push/subscribe', auth, json, (req, res) => {
     push.subscribe(me(res).id, subscriptionBody.parse(req.body), Date.now());
+    res.json({ ok: true });
+  });
+  app.post('/api/push/native', auth, json, (req, res) => {
+    const body = z.object({ token: z.string().min(8).max(4096), platform: z.enum(['android', 'ios']) }).parse(req.body);
+    push.subscribeNative(me(res).id, body.token, body.platform, Date.now());
+    res.json({ ok: true });
+  });
+  app.post('/api/push/native/unsubscribe', auth, json, (req, res) => {
+    push.unsubscribeNative(z.object({ token: z.string().max(4096) }).parse(req.body).token);
     res.json({ ok: true });
   });
   app.post('/api/push/unsubscribe', auth, json, (req, res) => {

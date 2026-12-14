@@ -1,4 +1,5 @@
 import { api } from './api.ts';
+import { mediaUrl } from './native.ts';
 
 /** Shrinks a photo to at most `max` px on the long side and re-encodes it as JPEG. */
 export async function shrink(file: File, max = 1600, quality = 0.82): Promise<Blob> {
@@ -20,4 +21,4 @@ export async function uploadPhoto(file: File): Promise<string> {
   return id;
 }
 
-export const photoUrl = (id: string) => `/api/uploads/${id}`;
+export const photoUrl = (id: string) => mediaUrl(`/api/uploads/${id}`);

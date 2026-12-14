@@ -7,6 +7,7 @@ import { Toaster } from './ui/components.tsx';
 import { HeartRain } from './ui/hearts.tsx';
 import { Icon } from './ui/icons.tsx';
 import { Auth } from './screens/Auth.tsx';
+import { ServerSetup } from './screens/ServerSetup.tsx';
 import { CalendarView } from './screens/CalendarView.tsx';
 import { Recap } from './screens/Recap.tsx';
 import { Search } from './screens/Search.tsx';
@@ -93,6 +94,13 @@ export function App() {
       <div className="splash">
         <img src="/icons/icon-192.png" alt="" width="84" height="84" />
       </div>
+    );
+  if (s.status === 'setup')
+    return (
+      <>
+        <ServerSetup />
+        <Toaster />
+      </>
     );
   if (s.status === 'anon' || !s.session)
     return (

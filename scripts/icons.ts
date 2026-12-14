@@ -26,3 +26,28 @@ for (const [svg, name, size] of jobs) {
   await sharp(Buffer.from(svg)).resize(size, size).png().toFile(path.join(out, name));
   console.log('wrote', name);
 }
+
+// Sources for the native apps (`npx capacitor-assets generate --android --ios` turns them into every size).
+const art = square.slice(square.indexOf('<path'), square.lastIndexOf('</svg>'));
+const defs = square.slice(square.indexOf('<defs>'), square.indexOf('</defs>') + 7);
+const wrap = (body: string, bg = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${defs}${bg}${body}</svg>`;
+// Android adaptive icons show only the middle ~61%: keep the artwork inside it.
+const foreground = wrap(`<g transform="translate(97 97) scale(.62)">${art}</g>`);
+const background = wrap('', '<rect width="512" height="512" fill="url(#bg)"/>');
+const native: [string, string, number][] = [
+  [square, 'icon-only.png', 1024],
+  [foreground, 'icon-foreground.png', 1024],
+  [background, 'icon-background.png', 1024],
+];
+for (const [svg, name, size] of native) {
+  await sharp(Buffer.from(svg)).resize(size, size).png().toFile(path.join(root, 'assets', name));
+  console.log('wrote assets/' + name);
+}
+for (const [name, color] of [['splash.png', '#fff8f3'], ['splash-dark.png', '#1e1519']] as const) {
+  const logo = await sharp(Buffer.from(rounded)).resize(560, 560).png().toBuffer();
+  await sharp({ create: { width: 2732, height: 2732, channels: 4, background: color } })
+    .composite([{ input: logo, gravity: 'center' }])
+    .png()
+    .toFile(path.join(root, 'assets', name));
+  console.log('wrote assets/' + name);
+}

@@ -51,6 +51,7 @@ export function setPassword(db: Db, userId: string, password: string) {
     db.raw.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').run(hashPassword(password), userId);
     db.raw.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
     db.raw.prepare('DELETE FROM push_subs WHERE user_id = ?').run(userId);
+    db.raw.prepare('DELETE FROM native_push WHERE user_id = ?').run(userId);
     db.raw.prepare('DELETE FROM recovery_codes WHERE user_id = ?').run(userId);
   });
 }

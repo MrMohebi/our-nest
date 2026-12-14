@@ -18,6 +18,11 @@ export async function startServer(opts: { allowNewNests?: boolean } = {}) {
     pushTransport: async (sub: Subscription, payload: string) => {
       sent.push({ endpoint: sub.endpoint, payload: JSON.parse(payload) });
     },
+    // Phones: a token starting with "gone" behaves like an uninstalled app.
+    nativeTransport: async (platform, token, payload) => {
+      if (token.startsWith('gone')) throw Object.assign(new Error('unregistered'), { gone: true });
+      sent.push({ endpoint: `native:${platform}:${token}`, payload });
+    },
   });
   await new Promise<void>((r) => nest.server.listen(0, r));
   const base = `http://127.0.0.1:${(nest.server.address() as AddressInfo).port}`;

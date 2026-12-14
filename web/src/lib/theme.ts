@@ -1,3 +1,5 @@
+import { setStatusBar } from './native.ts';
+
 export type Theme = 'system' | 'light' | 'dark';
 const KEY = 'nest-theme';
 
@@ -15,6 +17,7 @@ export function applyTheme(t: Theme = getTheme()) {
   else root.dataset.theme = t;
   const dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1e1519' : '#fff8f3');
+  setStatusBar(dark);
 }
 
 export function setTheme(t: Theme) {

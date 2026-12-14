@@ -1,0 +1,141 @@
+name: Mobile apps
+
+# Builds the Android and iPhone apps and publishes them as a GitHub Release.
+# Runs for version tags (v1.2.3), or by hand from the Actions tab.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: Server address to build in, e.g. https://nest.example.com (optional; the app asks on first launch otherwise)
+        required: false
+
+permissions:
+  contents: write
+
+env:
+  # The server built into the apps. Set a repository variable SERVER_URL to make it permanent.
+  VITE_SERVER_URL: ${{ inputs.server_url || vars.SERVER_URL }}
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.v.outputs.name }}
+      code: ${{ steps.v.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then name="${GITHUB_REF_NAME#v}"; else name="$(node -p "require('./package.json').version")"; fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+
+  android:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Firebase config for notifications (optional secret GOOGLE_SERVICES_JSON)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            echo "VITE_ANDROID_PUSH=1" >> "$GITHUB_ENV"
+          fi
+      - run: npm run build
+        env:
+          VERSION_NAME: ${{ needs.version.outputs.name }}
+      - run: npx cap sync android
+      - name: Signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          fi
+      - name: Build APK (to install) and AAB (for Google Play)
+        working-directory: android
+        env:
+          VERSION_NAME: ${{ needs.version.outputs.name }}
+          VERSION_CODE: ${{ needs.version.outputs.code }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease bundleRelease --no-daemon
+      - name: Collect
+        run: |
+          mkdir -p out
+          v="${{ needs.version.outputs.name }}"
+          cp android/app/build/outputs/apk/release/app-release*.apk "out/our-nest-$v.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "out/our-nest-$v.aab"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: out/
+
+  ios:
+    needs: version
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - run: npm ci
+      - run: npm run build
+        env:
+          VERSION_NAME: ${{ needs.version.outputs.name }}
+      - run: npx cap sync ios
+      # Unsigned: install it with Sideloadly or AltStore (they sign it with your Apple ID).
+      # For TestFlight / the App Store, sign with an Apple Developer account (see docs/mobile.md).
+      - name: Build (unsigned)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            MARKETING_VERSION="${{ needs.version.outputs.name }}" CURRENT_PROJECT_VERSION="${{ needs.version.outputs.code }}"
+      - name: Package .ipa
+        run: |
+          mkdir -p out Payload
+          cp -R "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" Payload/
+          zip -qry "out/our-nest-${{ needs.version.outputs.name }}-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios
+          path: out/
+
+  release:
+    needs: [version, android, ios]
+    # Publish what was built, even if one platform failed.
+    if: ${{ !cancelled() && (needs.android.result == 'success' || needs.ios.result == 'success') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.name }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then tag="$GITHUB_REF_NAME"; pre=""; else tag="build-${GITHUB_RUN_NUMBER}"; pre="--prerelease"; fi
+          gh release create "$tag" out/* $pre --target "$GITHUB_SHA" --title "آشیونه ما $VERSION" --notes-file docs/release-notes.md
