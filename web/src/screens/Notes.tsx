@@ -4,6 +4,7 @@ import { timeAgo } from '../lib/fa.ts';
 import { useOpenParam } from '../lib/router.ts';
 import { itemsOf, patch, put, remove, toast, useNest } from '../lib/store.ts';
 import { DangerButton, Empty, Fab, Field, Screen, Segmented, Sheet, Toggle, usePeople } from '../ui/components.tsx';
+import { Icon } from '../ui/icons.tsx';
 import './love.css';
 
 const COLOR_NAMES: Record<NoteColor, string> = {
@@ -36,7 +37,7 @@ function NoteForm({ note, onDone }: { note?: Item<'note'>; onDone: () => void })
     if (note) patch(note, { text: text.trim(), color, pinned });
     else {
       put('note', { text: text.trim(), color, pinned });
-      toast('یادداشت رسید دستش 💌');
+      toast('یادداشت رسید دستش');
     }
     onDone();
   };
@@ -46,9 +47,15 @@ function NoteForm({ note, onDone }: { note?: Item<'note'>; onDone: () => void })
       <Field label="رنگ">
         <ColorPicker value={color} onChange={setColor} />
       </Field>
-      <Toggle label="📌 سنجاق روی صفحه‌ی خانه" checked={pinned} onChange={setPinned} />
+      <Toggle
+        label={
+          <>
+            <Icon name="pin" size={18} className="pref-ico" /> سنجاق روی صفحه‌ی خانه
+          </>
+        }
+        checked={pinned} onChange={setPinned} />
       <button className="btn block" disabled={!text.trim()} onClick={save}>
-        {note ? 'ذخیره' : 'بفرست 💌'}
+        {note ? 'ذخیره' : 'بفرست'}
       </button>
       {note && (
         <DangerButton
@@ -72,7 +79,13 @@ function NoteView({ note, onDone }: { note: Item<'note'>; onDone: () => void }) 
           {nameOf(note.createdBy)} · {timeAgo(note.createdAt)}
         </span>
       </div>
-      <Toggle label="📌 سنجاق روی صفحه‌ی خانه" checked={note.data.pinned} onChange={(pinned) => patch(note, { pinned })} />
+      <Toggle
+        label={
+          <>
+            <Icon name="pin" size={18} className="pref-ico" /> سنجاق روی صفحه‌ی خانه
+          </>
+        }
+        checked={note.data.pinned} onChange={(pinned) => patch(note, { pinned })} />
       <DangerButton
         onConfirm={() => {
           remove(note.id);
@@ -124,9 +137,9 @@ export function Notes() {
       )}
 
       {notes.length === 0 ? (
-        <Empty emoji="💌" title="هنوز یادداشتی نیست" text={`اولین یادداشت رو برای ${partner?.name ?? 'همسرت'} بنویس`} action={<button className="btn" onClick={() => setOpen('new')}>نوشتن یادداشت</button>} />
+        <Empty art="love-letter" title="هنوز یادداشتی نیست" text={`اولین یادداشت رو برای ${partner?.name ?? 'همسرت'} بنویس`} action={<button className="btn" onClick={() => setOpen('new')}>نوشتن یادداشت</button>} />
       ) : shown.length === 0 ? (
-        <Empty emoji="🍃" title="اینجا خالیه" />
+        <Empty art="leaf-fluttering-in-wind" title="اینجا خالیه" />
       ) : (
         <div className="notes-grid">
           {shown.map((n) => (
@@ -136,7 +149,11 @@ export function Notes() {
               <span className="notes-foot">
                 <span className="notes-avatar">{whoAvatar(n.createdBy)}</span>
                 <span className="grow tiny muted">{timeAgo(n.createdAt)}</span>
-                {n.data.pinned && <span aria-label="سنجاق‌شده">📌</span>}
+                {n.data.pinned && (
+                  <span className="notes-pin" aria-label="سنجاق‌شده">
+                    <Icon name="pin" size={15} />
+                  </span>
+                )}
               </span>
             </button>
           ))}

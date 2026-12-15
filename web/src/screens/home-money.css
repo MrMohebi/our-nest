@@ -13,8 +13,10 @@
   border-inline-start: 1px solid var(--border);
 }
 .fix-summary b {
-  font-size: 21px;
   font-weight: 900;
+  letter-spacing: -0.02em;
+  font-size: 26px;
+  line-height: 1.4;
 }
 .fix-summary small {
   font-size: 12px;
@@ -101,10 +103,10 @@
   align-items: center;
 }
 .goal-emoji {
-  width: 64px;
-  height: 64px;
-  border-radius: 20px;
-  background: var(--rose-soft);
+  width: 60px;
+  height: 60px;
+  border-radius: 30px 30px 10px 10px;
+  background: var(--amber-soft);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -115,9 +117,9 @@
   background: var(--mint-soft);
 }
 .goal-cover {
-  width: 64px;
-  height: 64px;
-  border-radius: 20px;
+  width: 60px;
+  height: 60px;
+  border-radius: 30px 30px 10px 10px;
   flex-shrink: 0;
 }
 .goal-body {
@@ -134,7 +136,7 @@
   align-self: flex-start;
   font-size: 12px;
   font-weight: 700;
-  color: var(--plum);
+  color: var(--amber);
   background: var(--surface-2);
   padding: 1px 10px;
   border-radius: 99px;
@@ -150,9 +152,10 @@
   gap: 8px;
 }
 .goal-hero > b {
-  font-size: 34px;
   font-weight: 900;
-  color: var(--rose);
+  letter-spacing: -0.02em;
+  font-size: 38px;
+  color: var(--amber);
   line-height: 1.3;
 }
 .goal-hero .pill {

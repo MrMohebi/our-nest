@@ -8,6 +8,7 @@ import { buildRecap } from '../lib/recap.ts';
 import { navigate } from '../lib/router.ts';
 import { useNest } from '../lib/store.ts';
 import { Photo, Screen, usePeople } from '../ui/components.tsx';
+import { E3D } from '../ui/e3d.tsx';
 import { Icon } from '../ui/icons.tsx';
 import './extras.css';
 
@@ -80,7 +81,7 @@ export function Recap() {
           <Icon name="back" />
         </button>
         <div className="grow center">
-          <span className="recap-kicker">📖 ماه ما</span>
+          <span className="recap-kicker">ماه ما</span>
           <h2>
             {JALALI_MONTHS[view.jm - 1]} {faDigits(view.jy)}
           </h2>
@@ -96,36 +97,36 @@ export function Recap() {
 
       <div className="recap-grid">
         <div className="card recap-tile hearts">
-          <span className="recap-emoji">❤️</span>
+          <span className="recap-emoji"><E3D name="red-heart" size={34} /></span>
           <b>{fa(heartsTotal)}</b>
           <small>قلب</small>
           {perPerson(recap.hearts)}
         </div>
         <div className="card recap-tile">
-          <span className="recap-emoji">✅</span>
+          <span className="recap-emoji"><E3D name="check-mark-button" size={34} /></span>
           <b>{fa(sum(recap.todosDone))}</b>
           <small>کار انجام شد</small>
           {perPerson(recap.todosDone)}
         </div>
         <div className="card recap-tile">
-          <span className="recap-emoji">💰</span>
+          <span className="recap-emoji"><E3D name="money-bag" size={34} /></span>
           <b>{tomanShort(recap.savedTotal)}</b>
           <small>تومان پس‌انداز</small>
           {perPerson(recap.saved, tomanShort)}
         </div>
         <div className="card recap-tile">
-          <span className="recap-emoji">💌</span>
+          <span className="recap-emoji"><E3D name="love-letter" size={34} /></span>
           <b>{fa(sum(recap.notes))}</b>
           <small>یادداشت</small>
           {perPerson(recap.notes)}
         </div>
         <div className="card recap-tile">
-          <span className="recap-emoji">🔧</span>
+          <span className="recap-emoji"><E3D name="hammer-and-wrench" size={34} /></span>
           <b>{fa(recap.fixesDone)}</b>
           <small>{recap.fixesCost ? `تعمیر · ${tomanShort(recap.fixesCost)} تومان` : 'تعمیر'}</small>
         </div>
         <div className="card recap-tile">
-          <span className="recap-emoji">📸</span>
+          <span className="recap-emoji"><E3D name="camera-with-flash" size={34} /></span>
           <b>{fa(recap.memories.length)}</b>
           <small>خاطره</small>
         </div>
@@ -199,10 +200,10 @@ export function Recap() {
 
       <p className="recap-closing">
         {heartsTotal > 0
-          ? `این ماه ${fa(heartsTotal)} بار به هم گفتیم دوستت دارم ❤️`
+          ? `این ماه ${fa(heartsTotal)} بار به هم گفتیم دوستت دارم`
           : isCurrent
-            ? 'هنوز وقت هست؛ یه قلب بفرست 😉'
-            : 'ماه بعد بیشتر قلب بفرستیم 😉'}
+            ? 'هنوز وقت هست؛ یه قلب بفرست'
+            : 'ماه بعد بیشتر قلب بفرستیم'}
       </p>
     </Screen>
   );

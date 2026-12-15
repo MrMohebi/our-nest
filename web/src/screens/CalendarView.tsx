@@ -8,7 +8,8 @@ import { completeTodo, todoDue } from '../lib/logic.ts';
 import { navigate } from '../lib/router.ts';
 import { heartsToday, itemsOf, put, toast, useNest } from '../lib/store.ts';
 import { Check, Screen, usePeople } from '../ui/components.tsx';
-import { Icon } from '../ui/icons.tsx';
+import { E3D } from '../ui/e3d.tsx';
+import { HeartGlyph, Icon } from '../ui/icons.tsx';
 import './extras.css';
 
 interface DayInfo {
@@ -113,9 +114,9 @@ export function CalendarView() {
                 <span className="month-num">{fa(d)}</span>
                 <span className="month-marks">
                   {x?.dates[0] && <span>{x.dates[0].data.emoji}</span>}
-                  {!!x?.memories.length && <span>📸</span>}
+                  {!!x?.memories.length && <i className="month-mem" />}
                   {openTodos > 0 && <i className="month-dot">{fa(openTodos)}</i>}
-                  {(hearts[day] && Object.keys(hearts[day]).length > 0 && !x?.dates.length && <span className="month-heart">♥</span>) || null}
+                  {(hearts[day] && Object.keys(hearts[day]).length > 0 && !x?.dates.length && <HeartGlyph size={10} className="month-heart" />) || null}
                 </span>
               </button>
             );
@@ -170,7 +171,9 @@ export function CalendarView() {
 
             {info?.memories.map((m) => (
               <button key={m.id} className="card day-row" onClick={() => navigate(`/memories?open=${m.id}`)}>
-                <span className="day-emoji">📸</span>
+                <span className="day-emoji">
+                  <E3D name="camera-with-flash" size={30} />
+                </span>
                 <span className="grow">
                   <b>{m.data.title || 'خاطره'}</b>
                   {m.data.caption && <span className="muted small ellipsis day-caption">{m.data.caption}</span>}
@@ -182,7 +185,7 @@ export function CalendarView() {
               <div className="card day-summary">
                 {heartTotal > 0 && (
                   <div>
-                    ❤️ قلب‌ها:{' '}
+                    <HeartGlyph size={15} className="tone-accent" /> قلب‌ها:{' '}
                     {people.map((p) => (
                       <span key={p.id} className="day-person">
                         {p.avatar} {fa(dayHearts[p.id] ?? 0)}
@@ -192,7 +195,7 @@ export function CalendarView() {
                 )}
                 {info && Object.keys(info.moods).length > 0 && (
                   <div>
-                    🌤️ حال‌وهوا:{' '}
+                    <Icon name="sun" size={15} className="tone-amber" /> حال‌وهوا:{' '}
                     {[me, ...(partner ? [partner] : [])].map((p) =>
                       info.moods[p.id] ? (
                         <span key={p.id} className="day-person">

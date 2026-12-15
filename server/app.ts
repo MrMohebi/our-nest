@@ -50,10 +50,11 @@ const loginBody = z.object({ username, password });
 const profileBody = z.object({
   name: z.string().trim().min(1).max(40).optional(),
   avatar: z.string().max(32).optional(),
+  photo: itemId.nullable().optional(),
   prefs: prefsSchema.optional(),
 });
 const passwordBody = z.object({ current: password, next: password });
-const nestBody = z.object({ startedOn: day.nullable() });
+const nestBody = z.object({ startedOn: day.nullable().optional(), cover: itemId.nullable().optional() });
 const recoveryBody = z.object({
   username,
   code: z.string().transform((s) => normalize(s).replace(/\s/g, '')).pipe(z.string().regex(/^\d{6}$/)),
@@ -159,15 +160,20 @@ export function createApp({ config, pushTransport, nativeTransport }: AppOptions
     return {};
   };
   const me = (res: Response) => res.locals.user as UserRow;
+  /** A photo reference must be an upload of the same nest. */
+  const ownUpload = (id: string, nestId: string) => {
+    const up = db.raw.prepare('SELECT nest_id FROM uploads WHERE id = ?').get(id) as { nest_id: string } | undefined;
+    if (!up || up.nest_id !== nestId) throw new HttpError(400, 'unknown_photo');
+  };
 
-  const pub = (u: UserRow): PublicUser => ({ id: u.id, name: u.name, avatar: u.avatar, username: u.username });
+  const pub = (u: UserRow): PublicUser => ({ id: u.id, name: u.name, avatar: u.avatar, photo: u.photo ?? null, username: u.username });
   function session(user: UserRow): Session {
     const nest = db.nestById(user.nest_id)!;
     const partner = partnerOf(db, user);
     return {
       me: { ...pub(user), prefs: { ...DEFAULT_PREFS, ...JSON.parse(user.prefs) } },
       partner: partner ? pub(partner) : null,
-      nest: { id: nest.id, startedOn: nest.started_on, inviteCode: partner ? null : nest.invite_code },
+      nest: { id: nest.id, startedOn: nest.started_on, cover: nest.cover ?? null, inviteCode: partner ? null : nest.invite_code },
     };
   }
 
@@ -247,7 +253,9 @@ export function createApp({ config, pushTransport, nativeTransport }: AppOptions
     const prefs = { ...JSON.parse(user.prefs), ...body.prefs };
     if (body.avatar !== undefined && !isEmoji(body.avatar)) throw new HttpError(400, 'invalid');
     const avatar = body.avatar ?? user.avatar;
-    db.raw.prepare('UPDATE users SET name = ?, avatar = ?, prefs = ? WHERE id = ?').run(body.name ?? user.name, avatar, JSON.stringify(prefs), user.id);
+    if (body.photo) ownUpload(body.photo, user.nest_id);
+    const photo = body.photo === undefined ? user.photo : body.photo;
+    db.raw.prepare('UPDATE users SET name = ?, avatar = ?, photo = ?, prefs = ? WHERE id = ?').run(body.name ?? user.name, avatar, photo, JSON.stringify(prefs), user.id);
     hub.broadcast(user.nest_id, { type: 'session' });
     res.json(session(db.userById(user.id)!));
   });
@@ -292,7 +300,9 @@ export function createApp({ config, pushTransport, nativeTransport }: AppOptions
   app.patch('/api/nest', auth, json, (req, res) => {
     const body = nestBody.parse(req.body);
     const user = me(res);
-    db.raw.prepare('UPDATE nests SET started_on = ? WHERE id = ?').run(body.startedOn, user.nest_id);
+    if (body.startedOn !== undefined) db.raw.prepare('UPDATE nests SET started_on = ? WHERE id = ?').run(body.startedOn, user.nest_id);
+    if (body.cover) ownUpload(body.cover, user.nest_id);
+    if (body.cover !== undefined) db.raw.prepare('UPDATE nests SET cover = ? WHERE id = ?').run(body.cover, user.nest_id);
     hub.broadcast(user.nest_id, { type: 'session' });
     res.json(session(user));
   });

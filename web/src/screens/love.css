@@ -16,15 +16,11 @@
   width: 100%;
   margin-bottom: 12px;
   padding: 14px 14px 10px;
-  border-radius: 18px;
-  box-shadow: var(--shadow);
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
   text-align: start;
   break-inside: avoid;
-  transform: rotate(-0.8deg);
-  transition: transform 0.15s;
-}
-.notes-card:nth-child(even) {
-  transform: rotate(0.9deg);
+  transition: transform 0.15s var(--ease-out);
 }
 .notes-card:active {
   transform: scale(0.97);
@@ -37,9 +33,10 @@
 }
 .notes-new {
   position: absolute;
-  top: -8px;
+  top: -9px;
   inset-inline-end: 10px;
-  box-shadow: var(--shadow);
+  background: var(--accent);
+  color: #fff;
 }
 .notes-foot {
   display: flex;
@@ -67,11 +64,11 @@ textarea.input.notes-textarea {
   border: 2px solid var(--border);
 }
 .notes-swatch.on {
-  border-color: var(--rose);
-  box-shadow: 0 0 0 3px var(--rose-soft);
+  border-color: var(--text);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--text);
 }
 .notes-view {
-  border-radius: 20px;
+  border-radius: 18px;
   padding: 18px;
   display: flex;
   flex-direction: column;
@@ -92,21 +89,35 @@ textarea.input.notes-textarea {
   align-items: center;
   text-align: center;
   gap: 4px;
-  padding: 20px 16px;
-  background: linear-gradient(160deg, var(--rose-soft), var(--surface) 70%);
+  padding: 22px 16px 18px;
+  background: var(--love);
+  border-color: transparent;
+  color: #fff;
+}
+.date-together .muted {
+  color: rgba(255, 255, 255, 0.85);
+}
+.date-together .link {
+  color: #fff;
+}
+.date-together .date-input {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: transparent;
+  color: #fff;
 }
 .date-together .date-input {
   margin-top: 8px;
 }
 .date-together-emoji {
-  font-size: 34px;
-  line-height: 1.3;
+  color: #fff;
+  line-height: 1;
 }
 .date-together-num {
-  font-size: 46px;
   font-weight: 900;
-  color: var(--plum);
-  line-height: 1.3;
+  letter-spacing: -0.02em;
+  font-size: 56px;
+  color: #fff;
+  line-height: 1.2;
 }
 .date-together .link {
   font-size: 11.5px;
@@ -121,7 +132,7 @@ textarea.input.notes-textarea {
   flex-shrink: 0;
 }
 .date-row.today {
-  background: color-mix(in srgb, var(--rose-soft) 55%, var(--surface));
+  background: var(--amber-soft);
 }
 .date-row.past {
   opacity: 0.7;
@@ -136,7 +147,7 @@ textarea.input.notes-textarea {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--rose);
+  background: var(--accent);
 }
 .mem-list {
   display: flex;
@@ -215,4 +226,8 @@ textarea.input.notes-textarea {
   align-items: center;
   justify-content: center;
   gap: 2px;
+}
+.notes-pin {
+  display: inline-flex;
+  color: var(--accent);
 }

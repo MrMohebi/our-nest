@@ -185,6 +185,8 @@ export interface PublicUser {
   id: string;
   name: string;
   avatar: string;
+  /** Profile photo (an upload id); the emoji avatar is the fallback. */
+  photo: string | null;
   username: string;
 }
 
@@ -195,6 +197,8 @@ export interface Me extends PublicUser {
 export interface NestInfo {
   id: string;
   startedOn: string | null;
+  /** The couple's cover photo (an upload id) for the home screen. */
+  cover: string | null;
   /** Present only while the nest is waiting for the second partner. */
   inviteCode: string | null;
 }

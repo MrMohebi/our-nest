@@ -8,7 +8,7 @@ export default function ({ step, a, b, base, shot }: E2E) {
     await a.getByRole('button', { name: 'افزودن تعمیر' }).click();
     await a.getByPlaceholder('مثلاً شیر آب آشپزخونه چکه می‌کنه').fill('شیر آب آشپزخونه چکه می‌کنه');
     await a.getByRole('button', { name: '🍳 آشپزخانه' }).click();
-    await a.getByRole('tab', { name: '🔴 فوری' }).click();
+    await a.getByRole('tab', { name: 'فوری' }).click();
     await a.getByRole('tab', { name: '👷 تعمیرکار' }).click();
     await a.getByPlaceholder('اسم تعمیرکار').fill('آقا رضا');
     await a.getByPlaceholder('شماره تماس').fill('09121234567');
@@ -37,7 +37,7 @@ export default function ({ step, a, b, base, shot }: E2E) {
     const card = b.locator('.fix-card', { hasText: 'شیر آب' });
     await card.getByRole('button', { name: 'شروع کردم' }).click();
     await b.getByRole('tab', { name: /در حال انجام/ }).click();
-    await b.locator('.fix-card', { hasText: 'شیر آب' }).getByRole('button', { name: 'درست شد ✓' }).click();
+    await b.locator('.fix-card', { hasText: 'شیر آب' }).getByRole('button', { name: 'درست شد' }).click();
     await a.getByRole('tab', { name: /تعمیرشده/ }).click();
     await a.locator('.fix-card', { hasText: 'شیر آب' }).waitFor();
     await a.getByText('خرج تعمیرات شده').waitFor();
@@ -72,11 +72,11 @@ export default function ({ step, a, b, base, shot }: E2E) {
     await b.locator('.goal-card', { hasText: 'یخچال نو' }).click();
     await b.locator('.sheet .goal-add .money input').fill('6000000');
     await b.getByRole('button', { name: 'ثبت', exact: true }).click();
-    await b.getByText('🎉 به هدف رسیدیم!').waitFor();
+    await b.getByText('به هدف رسیدیم!').waitFor();
     await b.waitForTimeout(2600); // let toasts fade
     await shot(b, '23-goal-detail');
 
-    await a.getByText('🎉 به‌دست اومده').waitFor();
+    await a.getByText('به‌دست اومده').waitFor();
     await a.waitForTimeout(2600); // let toasts fade
     await shot(a, '22-goals');
   });

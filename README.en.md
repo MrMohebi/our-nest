@@ -33,7 +33,7 @@ The app's interface is entirely in Persian: right-to-left, the Shamsi calendar, 
 | Monthly recap | A summary of each Shamsi month: hearts, tasks done, money saved, notes, repairs, memories, important moments and each person's most common mood. Both get a notification on the first of the month |
 | Search | One search box across everything. It ignores the usual Persian typing differences (Arabic ي/ك, half-spaces, digits), and tapping a result opens that exact item |
 
-Wherever you pick an emoji (your profile picture, categories, goals, special dates), the ➕ button accepts any emoji from the phone's keyboard, including skin tones, flags and families.
+The home screen shows a photo of the two of you with the days together on it; set it, and a profile photo for each of you, in Settings (without a photo, your emoji is shown). Wherever you pick an emoji (your avatar, categories, goals, special dates), the ➕ button accepts any emoji from the phone's keyboard, including skin tones, flags and families.
 
 Changes appear on the other phone instantly. Anything added while offline is sent when the connection returns.
 
@@ -129,4 +129,4 @@ tests/    unit and server tests (node:test) and the two-browser e2e test (Playwr
 
 Everything the couple shares (a shopping item, a to-do, a note, …) is one validated "item" scoped to their nest. Each change applies on the phone first and waits in an outbox while offline. Every change carries a sequence number, so a phone that reconnects fetches only what it missed. All dates are Tehran calendar days, and weeks start on Saturday.
 
-Font: [Vazirmatn](https://github.com/rastikerdar/vazirmatn), under the SIL Open Font License (see `web/src/assets/fonts/OFL.txt`).
+Font: [Vazirmatn](https://github.com/rastikerdar/vazirmatn), under the SIL Open Font License (see `web/src/assets/fonts/OFL.txt`). 3D icons: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft, under the MIT License (see `web/public/3d/LICENSE.txt`).

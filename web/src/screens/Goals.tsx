@@ -34,7 +34,7 @@ function GoalCard({ item, saved, onOpen }: { item: Item<'goal'>; saved: number; 
       <div className="goal-body">
         <div className="row between gap">
           <b className="goal-title ellipsis">{g.title}</b>
-          <span className={`pill ${done ? 'mint' : 'rose'}`}>{done ? '🎉 رسیدیم' : `${fa(percent(saved, g.target))}٪`}</span>
+          <span className={`pill ${done ? 'mint' : 'rose'}`}>{done ? 'رسیدیم' : `${fa(percent(saved, g.target))}٪`}</span>
         </div>
         <Progress value={g.target > 0 ? saved / g.target : 0} tone={done ? 'mint' : undefined} />
         <div className="row between small">
@@ -63,7 +63,7 @@ function GoalEditSheet({ item, onClose }: { item?: Item<'goal'>; onClose: () => 
     // Raising the target above what's saved reopens the goal.
     if (achievedAt && item && goalSaved(items, item.id) < target) achievedAt = undefined;
     put('goal', { title, emoji: draft.emoji, target, targetDate: draft.targetDate, photo: draft.photo, note: draft.note?.trim() || undefined, achievedAt }, item?.id);
-    toast(item ? 'ذخیره شد' : 'هدف جدید ثبت شد 🎯');
+    toast(item ? 'ذخیره شد' : 'هدف جدید ثبت شد');
     onClose();
   };
 
@@ -137,7 +137,9 @@ function GoalDetail({ item, onClose, onEdit }: { item: Item<'goal'>; onClose: ()
           <span className="muted">هدف: {toman(g.target)}</span>
         </div>
         {g.achievedAt ? (
-          <span className="pill mint">🎉 به هدف رسیدیم!</span>
+          <span className="pill mint">
+            <Icon name="check" size={13} stroke={2.6} /> به هدف رسیدیم!
+          </span>
         ) : (
           <span className="muted small">
             {g.target - saved > 0 ? `${toman(g.target - saved)} مونده` : ''}
@@ -154,8 +156,8 @@ function GoalDetail({ item, onClose, onEdit }: { item: Item<'goal'>; onClose: ()
           value={dir}
           onChange={setDir}
           options={[
-            { value: 'in', label: '➕ واریز' },
-            { value: 'out', label: '➖ برداشت' },
+            { value: 'in', label: 'واریز' },
+            { value: 'out', label: 'برداشت' },
           ]}
         />
         <MoneyInput value={amount} onChange={setAmount} />
@@ -236,7 +238,7 @@ export function Goals() {
   return (
     <Screen title="هدف‌ها" subtitle={active.length ? `${tomanShort(totalSaved)} تومان کنار گذاشتیم` : 'پس‌انداز برای خریدهای بزرگ'} back="/more">
       {goals.length === 0 && (
-        <Empty emoji="🎯" title="یه هدف بزرگ بذاریم؟" text="ماشین، سفر، یخچال نو… هر چی که با هم براش پس‌انداز می‌کنیم." action={<button className="btn" onClick={() => setAdding((n) => n + 1)}>اولین هدف</button>} />
+        <Empty art="money-bag" title="یه هدف بزرگ بذاریم؟" text="ماشین، سفر، یخچال نو… هر چی که با هم براش پس‌انداز می‌کنیم." action={<button className="btn" onClick={() => setAdding((n) => n + 1)}>اولین هدف</button>} />
       )}
 
       <div className="goal-list">
@@ -246,7 +248,7 @@ export function Goals() {
       </div>
 
       {achieved.length > 0 && (
-        <Section title="🎉 به‌دست اومده">
+        <Section title="به‌دست اومده">
           <div className="goal-list">
             {achieved.map(({ g, saved }) => (
               <GoalCard key={g.id} item={g} saved={saved} onOpen={() => setOpenId(g.id)} />

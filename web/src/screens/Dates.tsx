@@ -10,6 +10,7 @@ import { itemsOf, put, remove, setSession, toast, useNest } from '../lib/store.t
 import type { Session } from '../../../shared/schema.ts';
 import { DangerButton, Empty, EmojiPicker, Fab, Field, Screen, Section, Segmented, Sheet, Toggle } from '../ui/components.tsx';
 import { DateField } from '../ui/DatePicker.tsx';
+import { E3D } from '../ui/e3d.tsx';
 import './love.css';
 
 type DateType = KindData['date']['type'];
@@ -52,7 +53,9 @@ function Together() {
   if (!startedOn || total === null)
     return (
       <div className="card date-together">
-        <div className="date-together-emoji">💞</div>
+        <div className="date-together-emoji">
+          <E3D name="sparkling-heart" size={64} />
+        </div>
         <b>از کی با همیم؟</b>
         <p className="muted small">تاریخ آشنایی یا ازدواج رو بزن تا روزهای با هم شمرده بشه.</p>
         <DateField value={undefined} onChange={(d) => void save(d)} placeholder="انتخاب تاریخ" minYear={1350} />
@@ -63,7 +66,9 @@ function Together() {
   const parts = [b.years && `${fa(b.years)} سال`, b.months && `${fa(b.months)} ماه`, b.days && `${fa(b.days)} روز`].filter(Boolean);
   return (
     <div className="card date-together">
-      <div className="date-together-emoji">💞</div>
+      <div className="date-together-emoji">
+          <E3D name="sparkling-heart" size={64} />
+        </div>
       <span className="muted small">روزهای با هم</span>
       <div className="date-together-num">{fa(total)}</div>
       <span className="small">{parts.length ? parts.join(' و ') : 'از همین امروز'}</span>
@@ -156,7 +161,7 @@ export function Dates() {
 
       <Section title="پیش رو">
         {upcoming.length === 0 ? (
-          <Empty emoji="🎂" title="هنوز روزی ثبت نشده" text="تولد، سالگرد ازدواج یا هر روزی که برامون مهمه" action={<button className="btn" onClick={() => setOpen('new')}>افزودن روز خاص</button>} />
+          <Empty art="birthday-cake" title="هنوز روزی ثبت نشده" text="تولد، سالگرد ازدواج یا هر روزی که برامون مهمه" action={<button className="btn" onClick={() => setOpen('new')}>افزودن روز خاص</button>} />
         ) : (
           <div className="list">
             {upcoming.map((u) => (
@@ -169,7 +174,7 @@ export function Dates() {
                     {u.item.data.yearly && yearsText(u.item.data.type, u.years) && <span>· {yearsText(u.item.data.type, u.years)}</span>}
                   </span>
                 </span>
-                <span className={`pill ${u.diff === 0 ? 'rose' : u.diff <= 7 ? 'gold' : ''}`}>{u.diff === 0 ? 'امروز 🎉' : inDays(u.day)}</span>
+                <span className={`pill ${u.diff === 0 ? 'rose' : u.diff <= 7 ? 'gold' : ''}`}>{u.diff === 0 ? 'امروز' : inDays(u.day)}</span>
               </button>
             ))}
           </div>

@@ -218,6 +218,24 @@ describe('photos', () => {
     const badRef = await p.a.put('/api/items/memory-0002', { kind: 'memory', data: { caption: 'x', day: '2025-08-01', photos: ['nope00'] } });
     assert.equal(badRef.status, 400);
   });
+
+  test('a cover photo for the couple and a profile photo each, both visible to the partner', async () => {
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 1]);
+    const up = await p.a.req('POST', '/api/uploads', jpeg, { 'content-type': 'image/jpeg' });
+    const cover = await p.a.req('PATCH', '/api/nest', { cover: up.body.id });
+    assert.equal(cover.status, 200);
+    assert.equal(cover.body.nest.cover, up.body.id);
+    const photo = await p.a.req('PATCH', '/api/me', { photo: up.body.id });
+    assert.equal(photo.body.me.photo, up.body.id);
+    const seen = await p.b.req('GET', '/api/me');
+    assert.equal(seen.body.nest.cover, up.body.id);
+    assert.equal(seen.body.partner.photo, up.body.id);
+    // Setting the start date leaves the cover alone; null removes a photo.
+    await p.a.req('PATCH', '/api/nest', { startedOn: '2022-05-04' });
+    assert.equal((await p.b.req('GET', '/api/me')).body.nest.cover, up.body.id);
+    assert.equal((await p.a.req('PATCH', '/api/me', { photo: null })).body.me.photo, null);
+    assert.equal((await p.a.req('PATCH', '/api/nest', { cover: 'nope00' })).status, 400);
+  });
 });
 
 describe('scheduler', () => {

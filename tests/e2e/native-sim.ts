@@ -73,7 +73,7 @@ await step('first launch asks for the server, then signs up with a token (no coo
   await a.getByPlaceholder('مثلاً سارا').fill('علی');
   await a.locator('input[autocomplete="username"]').fill('ali');
   await a.locator('input[type="password"]').fill('1234');
-  await a.getByRole('button', { name: 'ساختن آشیونه 🏡' }).click();
+  await a.getByRole('button', { name: 'آشیونه‌مون رو بساز' }).click();
   invite = (await a.locator('.invite-code').first().textContent())!.trim();
   const cookies = await a.context().cookies(apiBase);
   assert.equal(cookies.length, 0, 'the app must not depend on cookies');
@@ -88,7 +88,7 @@ await step('the second phone joins, and the session survives a restart', async (
   await b.getByPlaceholder('مثلاً سارا').fill('سارا');
   await b.locator('input[autocomplete="username"]').fill('sara');
   await b.locator('input[type="password"]').fill('1234');
-  await b.getByRole('button', { name: 'پیوستن به آشیونه 💞' }).click();
+  await b.getByRole('button', { name: 'پیوستن به آشیونه' }).click();
   await b.locator('.home').waitFor();
   await b.reload();
   await b.locator('.home').waitFor();
@@ -108,7 +108,7 @@ await step('photos upload and display with the photo token', async () => {
   await a.locator('.sheet input[type=file]').setInputFiles([{ name: 'a.jpg', mimeType: 'image/jpeg', buffer: jpeg }]);
   await a.locator('.mem-thumb').first().waitFor();
   await a.getByPlaceholder('مثلاً سفر شمال').fill('اولین خاطره از گوشی');
-  await a.getByRole('button', { name: 'ثبت خاطره 📸' }).click();
+  await a.getByRole('button', { name: 'نگهش دار' }).click();
   await b.goto(`${appUrl}/memories`);
   const img = b.locator('img.photo').first();
   await img.waitFor();

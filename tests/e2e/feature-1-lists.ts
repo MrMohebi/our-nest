@@ -34,7 +34,7 @@ export default function ({ step, a, b, base, shot }: E2E) {
     await sheet.getByPlaceholder('مثلاً قبض برق رو بدم').fill('قبض برق رو بده');
     await sheet.getByRole('tab', { name: '🐰 سارا' }).click();
     await sheet.getByRole('button', { name: 'امروز', exact: true }).click();
-    await sheet.getByLabel('⏰ یادآوری').check();
+    await sheet.getByLabel('یادآوری', { exact: false }).check();
     await sheet.getByLabel('ساعت یادآوری').fill('22:30');
     await shot(a, '13-todo-sheet');
     await sheet.getByRole('button', { name: 'ذخیره' }).click();
@@ -69,7 +69,7 @@ export default function ({ step, a, b, base, shot }: E2E) {
     await sheet.getByRole('tab', { name: 'روزانه' }).click();
     await sheet.getByRole('button', { name: 'ذخیره' }).click();
     await a.getByRole('button', { name: 'انجام شد: آب دادن گلدون‌ها' }).click();
-    await a.getByText('دفعه‌ی بعد: فردا 🔁').waitFor();
+    await a.getByText('دفعه‌ی بعد: فردا').waitFor();
     const tomorrow = a.locator('.group-title', { hasText: 'فردا' });
     await tomorrow.waitFor();
     await a.locator('.todo-row', { hasText: 'آب دادن گلدون‌ها' }).getByText('هر روز').waitFor();

@@ -9,7 +9,7 @@ const config: CapacitorConfig = {
     SplashScreen: {
       launchShowDuration: 800,
       launchAutoHide: true,
-      backgroundColor: '#fff8f3',
+      backgroundColor: '#fbf7f4',
       showSpinner: false,
     },
     PushNotifications: {

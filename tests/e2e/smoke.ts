@@ -75,7 +75,7 @@ step('first partner creates the nest', async () => {
   await a.getByRole('button', { name: '🦊', exact: true }).click();
   await a.locator('input[autocomplete="username"]').fill('ali');
   await a.locator('input[type="password"]').fill('1234');
-  await a.getByRole('button', { name: 'ساختن آشیونه 🏡' }).click();
+  await a.getByRole('button', { name: 'آشیونه‌مون رو بساز' }).click();
   await a.locator('.invite-code').first().waitFor();
   invite = (await a.locator('.invite-code').first().textContent())!.trim();
   assert.match(invite, /^[A-Z2-9]{6}$/);
@@ -88,7 +88,7 @@ step('second partner joins with the invite link', async () => {
   await b.getByRole('button', { name: '🐰', exact: true }).click();
   await b.locator('input[autocomplete="username"]').fill('sara');
   await b.locator('input[type="password"]').fill('1234');
-  await b.getByRole('button', { name: 'پیوستن به آشیونه 💞' }).click();
+  await b.getByRole('button', { name: 'پیوستن به آشیونه' }).click();
   await b.locator('.home').waitFor();
   // The first partner's app learns about the join live.
   await a.locator('.invite-code').first().waitFor({ state: 'detached' });

@@ -7,6 +7,7 @@ import { fa, latinDigits, parseAmount } from '../lib/fa.ts';
 import { photoUrl, uploadPhoto } from '../lib/image.ts';
 import { navigate } from '../lib/router.ts';
 import { onToast, toast, useNest } from '../lib/store.ts';
+import { E3D, type Art } from './e3d.tsx';
 import { Icon } from './icons.tsx';
 
 // ---------- layout ----------
@@ -32,10 +33,12 @@ export function Screen(props: { title: string; subtitle?: ReactNode; action?: Re
   );
 }
 
-export function Empty({ emoji, title, text, action }: { emoji: string; title: string; text?: string; action?: ReactNode }) {
+export function Empty({ art, title, text, action }: { art: Art; title: string; text?: string; action?: ReactNode }) {
   return (
     <div className="empty">
-      <div className="empty-emoji">{emoji}</div>
+      <div className="empty-art">
+        <E3D name={art} size={88} />
+      </div>
       <h3>{title}</h3>
       {text && <p>{text}</p>}
       {action}
@@ -272,16 +275,18 @@ export function usePeople() {
     people,
     nameOf: (id: string) => (id === me.id ? 'من' : (byId(id)?.name ?? 'همسرم')),
     avatarOf: (id: string) => byId(id)?.avatar ?? '💞',
+    photoOf: (id: string) => byId(id)?.photo ?? null,
     /** Label for an assignee value: a user id, 'both' or 'pro'. */
     who: (v: string) => (v === 'both' ? 'هر دو' : v === 'pro' ? 'تعمیرکار' : v === me.id ? 'من' : (byId(v)?.name ?? '—')),
     whoAvatar: (v: string) => (v === 'both' ? '💞' : v === 'pro' ? '👷' : (byId(v)?.avatar ?? '❔')),
   };
 }
 
-export function Avatar({ emoji, size = 36, online }: { emoji: string; size?: number; online?: boolean }) {
+/** A person's profile photo, or their emoji when they have none. */
+export function Avatar({ emoji, photo, size = 36, online }: { emoji: string; photo?: string | null; size?: number; online?: boolean }) {
   return (
     <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.56 }}>
-      {emoji}
+      {photo ? <img src={photoUrl(photo)} alt="" /> : emoji}
       {online !== undefined && <i className={`presence ${online ? 'on' : ''}`} />}
     </span>
   );

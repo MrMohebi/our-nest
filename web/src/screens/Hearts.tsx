@@ -3,8 +3,9 @@ import type { HeartStats } from '../../../shared/schema.ts';
 import { api } from '../lib/api.ts';
 import { fa, jdate, relDay } from '../lib/fa.ts';
 import { heartsToday, useNest } from '../lib/store.ts';
-import { Screen, Section, Segmented, usePeople } from '../ui/components.tsx';
+import { Avatar, Screen, Section, Segmented, usePeople } from '../ui/components.tsx';
 import { HeartButton, HeartCounts } from '../ui/hearts.tsx';
+import { E3D } from '../ui/e3d.tsx';
 import { WEEKDAYS_SHORT } from '../../../shared/jalali.ts';
 import { weekdayIndex } from '../../../shared/time.ts';
 
@@ -99,29 +100,36 @@ export function Hearts() {
 
   return (
     <Screen title="قلب‌ها" subtitle="هر وقت دلت تنگ شد، یه قلب بفرست" back="/more">
-      <div className="card hearts-hero">
-        <HeartButton size={170} />
+      <div className="hearts-hero">
+        <E3D name="sparkling-heart" size={96} />
+        <HeartButton size={84} />
         <HeartCounts />
       </div>
 
       {stats && (
         <>
-          <div className="stat-row">
-            <div className="card stat">
-              <span>🔥</span>
+          <div className="list stat-list">
+            <div className="list-row">
+              <span className="stat-ico">
+                <E3D name="fire" size={30} />
+              </span>
+              <span className="grow">روزهای پشت سر هم که قلب فرستادیم</span>
               <b>{fa(stats.streak)}</b>
-              <small>روز پشت سر هم</small>
             </div>
-            <div className="card stat">
-              <span>{me.avatar}</span>
+            <div className="list-row">
+              <span className="stat-ico">
+                <Avatar emoji={me.avatar} photo={me.photo} size={30} />
+              </span>
+              <span className="grow">کل قلب‌های من</span>
               <b>{fa(stats.total[me.id] ?? 0)}</b>
-              <small>کل قلب‌های من</small>
             </div>
             {partner && (
-              <div className="card stat">
-                <span>{partner.avatar}</span>
+              <div className="list-row">
+                <span className="stat-ico">
+                  <Avatar emoji={partner.avatar} photo={partner.photo} size={30} />
+                </span>
+                <span className="grow">کل قلب‌های {partner.name}</span>
                 <b>{fa(stats.total[partner.id] ?? 0)}</b>
-                <small>کل قلب‌های {partner.name}</small>
               </div>
             )}
           </div>

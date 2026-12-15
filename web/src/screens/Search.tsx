@@ -10,14 +10,14 @@ import { Empty, Screen, usePeople } from '../ui/components.tsx';
 import { Icon } from '../ui/icons.tsx';
 import './extras.css';
 
-export const SECTIONS: { kind: Kind; emoji: string; label: string; path: string }[] = [
-  { kind: 'todo', emoji: '📝', label: 'کارها', path: '/todos' },
-  { kind: 'shopping', emoji: '🛒', label: 'خرید', path: '/shopping' },
-  { kind: 'note', emoji: '💌', label: 'یادداشت‌ها', path: '/notes' },
-  { kind: 'fix', emoji: '🔧', label: 'تعمیرات', path: '/fixes' },
-  { kind: 'goal', emoji: '🎯', label: 'هدف‌ها', path: '/goals' },
-  { kind: 'date', emoji: '🎂', label: 'روزهای خاص', path: '/dates' },
-  { kind: 'memory', emoji: '📸', label: 'خاطره‌ها', path: '/memories' },
+export const SECTIONS: { kind: Kind; icon: string; label: string; path: string }[] = [
+  { kind: 'todo', icon: 'todo', label: 'کارها', path: '/todos' },
+  { kind: 'shopping', icon: 'cart', label: 'خرید', path: '/shopping' },
+  { kind: 'note', icon: 'note', label: 'یادداشت‌ها', path: '/notes' },
+  { kind: 'fix', icon: 'wrench', label: 'تعمیرات', path: '/fixes' },
+  { kind: 'goal', icon: 'target', label: 'هدف‌ها', path: '/goals' },
+  { kind: 'date', icon: 'cake', label: 'روزهای خاص', path: '/dates' },
+  { kind: 'memory', icon: 'camera', label: 'خاطره‌ها', path: '/memories' },
 ];
 
 const FIX_STATUS = { open: 'باز', progress: 'در حال انجام', fixed: 'تعمیرشده' } as const;
@@ -94,14 +94,14 @@ export function Search() {
       </div>
 
       {!query.trim() ? (
-        <Empty emoji="🔍" title="دنبال چی می‌گردی؟" text="همه‌جای آشیونه رو می‌گردم: خرید، کارها، یادداشت‌ها، تعمیرات، هدف‌ها، روزهای خاص و خاطره‌ها." />
+        <Empty art="magnifying-glass-tilted-left" title="دنبال چی می‌گردی؟" text="همه‌جای آشیونه رو می‌گردم: خرید، کارها، یادداشت‌ها، تعمیرات، هدف‌ها، روزهای خاص و خاطره‌ها." />
       ) : groups.length === 0 ? (
-        <Empty emoji="🤷" title="چیزی پیدا نشد" text="یه کلمه‌ی دیگه رو امتحان کن." />
+        <Empty art="leaf-fluttering-in-wind" title="چیزی پیدا نشد" text="یه کلمه‌ی دیگه رو امتحان کن." />
       ) : (
         groups.map((g) => (
           <div key={g.kind}>
             <div className="group-title">
-              {g.emoji} {g.label}
+              <Icon name={g.icon} size={16} /> {g.label}
             </div>
             <div className="list">
               {g.hits.map((h) => (

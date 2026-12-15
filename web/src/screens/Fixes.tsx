@@ -13,9 +13,9 @@ type Status = Fix['status'];
 type Urgency = Fix['urgency'];
 
 const URGENCY: Record<Urgency, { label: string; cls: string; order: number }> = {
-  urgent: { label: '🔴 فوری', cls: 'danger', order: 0 },
-  soon: { label: '🟠 به‌زودی', cls: 'gold', order: 1 },
-  whenever: { label: '🟢 هر وقت شد', cls: 'mint', order: 2 },
+  urgent: { label: 'فوری', cls: 'danger', order: 0 },
+  soon: { label: 'به‌زودی', cls: 'gold', order: 1 },
+  whenever: { label: 'هر وقت شد', cls: 'mint', order: 2 },
 };
 
 const STATUS_LABELS: Record<Status, string> = { open: 'باز', progress: 'در حال انجام', fixed: 'تعمیرشده' };
@@ -64,7 +64,7 @@ function FixCard({ item, onOpen }: { item: Item<'fix'>; onOpen: () => void }) {
             onClick={(e) => {
               e.stopPropagation();
               patch(item, { status: 'progress' });
-              toast('دست به کار شدی 💪');
+              toast('دست به کار شدی');
             }}
           >
             شروع کردم
@@ -76,10 +76,10 @@ function FixCard({ item, onOpen }: { item: Item<'fix'>; onOpen: () => void }) {
             onClick={(e) => {
               e.stopPropagation();
               patch(item, { status: 'fixed', fixedAt: Date.now() });
-              toast('🛠️ درست شد!');
+              toast('درست شد!');
             }}
           >
-            درست شد ✓
+            <Icon name="check" size={16} stroke={2.4} /> درست شد
           </button>
         )}
       </div>
@@ -154,7 +154,14 @@ function FixSheet({ item, open, onClose }: { item?: Item<'fix'>; open: boolean; 
         </Chips>
       </Field>
       <Field label="چقدر فوریه؟">
-        <Segmented value={draft.urgency} onChange={(v) => set('urgency', v)} options={(Object.keys(URGENCY) as Urgency[]).map((k) => ({ value: k, label: URGENCY[k].label }))} />
+        <Segmented value={draft.urgency} onChange={(v) => set('urgency', v)} options={(Object.keys(URGENCY) as Urgency[]).map((k) => ({
+            value: k,
+            label: (
+              <>
+                <i className={`dot-tone tone-${URGENCY[k].cls}`} /> {URGENCY[k].label}
+              </>
+            ),
+          }))} />
       </Field>
       <Field label="کی درستش می‌کنه؟">
         <PersonPicker value={draft.handler} onChange={(v) => set('handler', v)} allowPro />
@@ -200,11 +207,11 @@ function FixSheet({ item, open, onClose }: { item?: Item<'fix'>; open: boolean; 
             className="btn ghost"
             onClick={() => {
               put('goal', { title: draft.title.trim() || item.data.title, emoji: '🔧', target: draft.estCost ?? 0 });
-              toast('یه هدف پس‌انداز ساختیم 🎯');
+              toast('یه هدف پس‌انداز ساختیم');
               navigate('/goals');
             }}
           >
-            تبدیل به هدف 🎯
+            تبدیل به هدف
           </button>
           <DangerButton
             onConfirm={() => {
@@ -271,11 +278,11 @@ export function Fixes() {
       <div className="fix-list">
         {list.length === 0 ? (
           tab === 'open' ? (
-            <Empty emoji="🧰" title="همه چی سالمه!" text="هر وقت چیزی خراب شد اینجا بنویس تا یادمون نره." />
+            <Empty art="hammer-and-wrench" title="همه چی سالمه!" text="هر وقت چیزی خراب شد اینجا بنویس تا یادمون نره." />
           ) : tab === 'progress' ? (
-            <Empty emoji="🪛" title="فعلاً کسی مشغول تعمیر نیست" />
+            <Empty art="wrench" title="فعلاً کسی مشغول تعمیر نیست" />
           ) : (
-            <Empty emoji="🛠️" title="هنوز چیزی تعمیر نشده" />
+            <Empty art="check-mark-button" title="هنوز چیزی تعمیر نشده" />
           )
         ) : (
           list.map((f) => <FixCard key={f.id} item={f} onOpen={() => setEditing(f.id)} />)
