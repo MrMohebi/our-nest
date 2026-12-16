@@ -55,7 +55,7 @@ function MemoryForm({ item, onDone }: { item?: Item<'memory'>; onDone: () => voi
         <DateField value={day} onChange={(v) => setDay(v ?? tehranDay())} minYear={1350} />
       </Field>
       <button className="btn block" disabled={!canSave} onClick={save}>
-        {item ? 'ذخیره' : 'ثبت خاطره 📸'}
+        {item ? 'ذخیره' : 'نگهش دار'}
       </button>
       {item && (
         <DangerButton
@@ -122,7 +122,7 @@ export function Memories() {
   return (
     <Screen title="خاطره‌ها" subtitle="لحظه‌هایی که می‌خوایم همیشه یادمون بمونه" back="/more">
       {groups.length === 0 ? (
-        <Empty emoji="📸" title="اولین خاطره رو ثبت کن" text="یه عکس از یه روز خوب، با چند خط درباره‌ش" action={<button className="btn" onClick={() => setOpen('new')}>ثبت خاطره</button>} />
+        <Empty art="camera-with-flash" title="اولین خاطره رو ثبت کن" text="یه عکس از یه روز خوب، با چند خط درباره‌ش" action={<button className="btn" onClick={() => setOpen('new')}>ثبت خاطره</button>} />
       ) : (
         groups.map((g) => (
           <section key={g.month} className="mem-group">

@@ -16,7 +16,7 @@ export function applyTheme(t: Theme = getTheme()) {
   if (t === 'system') delete root.dataset.theme;
   else root.dataset.theme = t;
   const dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1e1519' : '#fff8f3');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#110d14' : '#fbf7f4');
   setStatusBar(dark);
 }
 

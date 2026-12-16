@@ -87,7 +87,7 @@ function EditSheet({ item, categories, onClose }: { item: Item<'shopping'>; cate
   const toGoal = () => {
     put('goal', { title: form.title.trim() || item.data.title, emoji: '🎯', target: form.price ?? 0, note: form.note?.trim() || undefined });
     remove(item.id);
-    toast('به هدف‌ها اضافه شد 🎯');
+    toast('به هدف‌ها اضافه شد');
     onClose();
     navigate('/goals');
   };
@@ -126,7 +126,7 @@ function EditSheet({ item, categories, onClose }: { item: Item<'shopping'>; cate
         <input className="input" value={form.note ?? ''} onChange={(e) => set('note', e.target.value)} placeholder="مثلاً از همون مارک همیشگی" maxLength={500} />
       </Field>
       <button type="button" className="btn soft" onClick={toGoal}>
-        تبدیل به هدف 🎯
+        <Icon name="target" size={18} /> تبدیل به هدف
       </button>
       <p className="muted tiny shop-goal-hint">برای خریدهای بزرگ که باید براشون پس‌انداز کنیم.</p>
       <DangerButton onConfirm={() => (remove(item.id), onClose())} />
@@ -296,9 +296,11 @@ export function Shopping() {
       </Chips>
 
       {open.length === 0 && done.length === 0 ? (
-        <Empty emoji="🧺" title="لیست خالیه" text="هرچی تموم شد همین پایین بنویس؛ اون یکی هم همون لحظه می‌بینه." />
+        <Empty art="shopping-cart" title="لیست خالیه" text="هرچی تموم شد همین پایین بنویس؛ اون یکی هم همون لحظه می‌بینه." />
       ) : open.length === 0 ? (
-        <div className="card soft center muted small shop-all-done">همه‌چی خریده شده! 🎉</div>
+        <div className="calm-line shop-all-done">
+          <Icon name="check" size={18} /> همه‌چی خریده شده!
+        </div>
       ) : groups ? (
         groups.map((g) => (
           <div key={g.c.id}>

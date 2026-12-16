@@ -7,22 +7,24 @@ import { fa, faDigits } from '../lib/fa.ts';
 import { disablePush, enablePush, pushState, type PushState } from '../lib/push.ts';
 import { getTheme, setTheme, type Theme } from '../lib/theme.ts';
 import { logout, setSession, toast, useNest } from '../lib/store.ts';
-import { EmojiPicker, Field, Screen, Section, Segmented, Toggle } from '../ui/components.tsx';
+import { Avatar, EmojiPicker, Field, Screen, Section, Segmented, Toggle, usePhotoUpload } from '../ui/components.tsx';
 import { DateField } from '../ui/DatePicker.tsx';
+import { E3D } from '../ui/e3d.tsx';
 import { Icon } from '../ui/icons.tsx';
+import { photoUrl } from '../lib/image.ts';
 
-const PREF_LABELS: Record<PrefKey, string> = {
-  hearts: '❤️ قلب‌ها',
-  notes: '💌 یادداشت‌ها',
-  todos: '📝 کارهای جدید و انجام‌شده',
-  reminders: '⏰ یادآوری کارها',
-  fixes: '🔧 تعمیرات',
-  shopping: '🛒 قلم جدید در لیست خرید',
-  goals: '💰 پس‌انداز و هدف‌ها',
-  memories: '📸 خاطره‌های جدید',
-  moods: '🌤️ حال‌وهوای همسرم',
-  dates: '🎂 روزهای خاص',
-  recap: '📖 خلاصه‌ی ماهانه',
+const PREF_LABELS: Record<PrefKey, [icon: string, label: string]> = {
+  hearts: ['heart', 'قلب‌ها'],
+  notes: ['note', 'یادداشت‌ها'],
+  todos: ['todo', 'کارهای جدید و انجام‌شده'],
+  reminders: ['clock', 'یادآوری کارها'],
+  fixes: ['wrench', 'تعمیرات'],
+  shopping: ['cart', 'قلم جدید در لیست خرید'],
+  goals: ['coins', 'پس‌انداز و هدف‌ها'],
+  memories: ['camera', 'خاطره‌های جدید'],
+  moods: ['sun', 'حال‌وهوای همسرم'],
+  dates: ['cake', 'روزهای خاص'],
+  recap: ['book', 'خلاصه‌ی ماهانه'],
 };
 
 export function InviteCard() {
@@ -40,7 +42,7 @@ export function InviteCard() {
   };
   return (
     <div className="card invite-card">
-      <div className="setup-emoji">💌</div>
+      <E3D name="love-letter" size={44} />
       <div className="grow">
         <b>همسرت رو دعوت کن</b>
         <p className="muted small">این کد رو بهش بده تا با «پیوستن با کد» وارد آشیونه بشه.</p>
@@ -86,7 +88,7 @@ function PartnerRecovery() {
   };
 
   return (
-    <Section title={`🔑 رمز ${partner.name} یادش رفته؟`}>
+    <Section title={`رمز ${partner.name} یادش رفته؟`}>
       <div className="card stack">
         {!issued || expired ? (
           <>
@@ -159,7 +161,9 @@ function Notifications() {
         )}
         {state === 'on' && (
           <div className="row gap">
-            <span className="pill mint">✓ روی این گوشی روشنه</span>
+            <span className="pill mint">
+              <Icon name="check" size={13} stroke={2.6} /> روی این گوشی روشنه
+            </span>
             <span className="grow" />
             <button
               className="btn small ghost"
@@ -177,7 +181,13 @@ function Notifications() {
         )}
         <div>
           {PREF_KEYS.map((k) => (
-            <Toggle key={k} label={PREF_LABELS[k]} checked={session!.me.prefs[k]} onChange={(v) => void savePref(k, v)} />
+            <Toggle
+              key={k}
+              label={
+                <>
+                  <Icon name={PREF_LABELS[k][0]} size={18} className="pref-ico" /> {PREF_LABELS[k][1]}
+                </>
+              } checked={session!.me.prefs[k]} onChange={(v) => void savePref(k, v)} />
           ))}
         </div>
       </div>
@@ -185,11 +195,42 @@ function Notifications() {
   );
 }
 
+/** The couple photo on the home screen's card. */
+function CoverPicker() {
+  const { session } = useNest();
+  const cover = session!.nest.cover;
+  const save = async (value: string | null) => {
+    try {
+      setSession(await api<Session>('PATCH', '/api/nest', { cover: value }));
+      toast('ذخیره شد');
+    } catch (err) {
+      toast(errorText(err));
+    }
+  };
+  const { input, busy, pick } = usePhotoUpload(([id]) => void save(id));
+  return (
+    <Field label="عکس دونفره‌مون" hint="روی کارت صفحه‌ی خانه نشون داده می‌شه.">
+      <div className="photo-row">
+        {input}
+        {cover ? <img className="cover-thumb" src={photoUrl(cover)} alt="" /> : <span className="cover-thumb" />}
+        <button type="button" className="btn small ghost" onClick={pick} disabled={busy > 0}>
+          <Icon name="camera" size={16} /> {busy ? 'در حال آپلود…' : cover ? 'عوض کردن' : 'انتخاب عکس'}
+        </button>
+        {cover && (
+          <button type="button" className="btn small ghost" onClick={() => void save(null)}>
+            برداشتن
+          </button>
+        )}
+      </div>
+    </Field>
+  );
+}
+
 function Profile() {
   const { session } = useNest();
   const me = session!.me;
   const [name, setName] = useState(me.name);
-  const save = async (fields: { name?: string; avatar?: string }) => {
+  const save = async (fields: { name?: string; avatar?: string; photo?: string | null }) => {
     try {
       setSession(await api<Session>('PATCH', '/api/me', fields));
       toast('ذخیره شد');
@@ -197,9 +238,24 @@ function Profile() {
       toast(errorText(err));
     }
   };
+  const { input, busy, pick } = usePhotoUpload(([photo]) => void save({ photo }));
   return (
     <Section title="پروفایل من">
       <div className="card stack">
+        <Field label="عکس پروفایل" hint="همسرت این عکس رو کنار اسمت می‌بینه. اگه عکس نذاری، شکلکت نشون داده می‌شه.">
+          <div className="photo-row">
+            {input}
+            <Avatar emoji={me.avatar} photo={me.photo} size={56} />
+            <button type="button" className="btn small ghost" onClick={pick} disabled={busy > 0}>
+              <Icon name="camera" size={16} /> {busy ? 'در حال آپلود…' : me.photo ? 'عوض کردن عکس' : 'گذاشتن عکس'}
+            </button>
+            {me.photo && (
+              <button type="button" className="btn small ghost" onClick={() => void save({ photo: null })}>
+                برداشتن
+              </button>
+            )}
+          </div>
+        </Field>
         <Field label="شکلک">
           <EmojiPicker value={me.avatar} options={AVATARS} onChange={(avatar) => void save({ avatar })} />
         </Field>
@@ -257,6 +313,7 @@ export function Settings() {
 
       <Section title="آشیونه‌مون">
         <div className="card stack">
+          <CoverPicker />
           <Field label="از کی با همیم؟" hint="شمارنده‌ی روزهای با هم و جشن هر صد روز از همین تاریخه">
             <DateField
               value={session!.nest.startedOn ?? undefined}
@@ -289,8 +346,8 @@ export function Settings() {
           onChange={(t) => (setTheme(t), setThemeState(t))}
           options={[
             { value: 'system', label: 'خودکار' },
-            { value: 'light', label: '☀️ روشن' },
-            { value: 'dark', label: '🌙 تیره' },
+            { value: 'light', label: 'روشن' },
+            { value: 'dark', label: 'تیره' },
           ]}
         />
       </Section>
@@ -340,11 +397,11 @@ export function Settings() {
       )}
 
       <div className="spacer" />
-      <button className="btn block danger" onClick={() => void logout()}>
+      <button className="btn block danger" onClick={() => void logout()} aria-label="خروج از حساب">
         <Icon name="logout" size={18} /> خروج از حساب
       </button>
       <p className="center muted tiny" style={{ marginTop: 16 }}>
-        آشیونه ما · نسخه‌ی {faDigits(import.meta.env.VITE_APP_VERSION ?? '')} · ساخته شده با ❤️
+        آشیونه ما · نسخه‌ی {faDigits(import.meta.env.VITE_APP_VERSION ?? '')} · ساخته‌شده برای ما دو تا
       </p>
     </Screen>
   );

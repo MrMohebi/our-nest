@@ -89,6 +89,8 @@ export interface UserRow {
   username: string;
   name: string;
   avatar: string;
+  /** Profile photo (an upload id), shown instead of the emoji when set. */
+  photo: string | null;
   pass_hash: string;
   prefs: string;
   created_at: number;
@@ -98,6 +100,8 @@ export interface NestRow {
   id: string;
   invite_code: string | null;
   started_on: string | null;
+  /** The couple's cover photo (an upload id) for the home screen. */
+  cover: string | null;
   created_at: number;
 }
 
@@ -120,6 +124,10 @@ export function openDb(file: string) {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
   db.exec(SCHEMA);
+  // Columns added after the first release: add them to older databases.
+  const columns = (table: string) => (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
+  if (!columns('users').includes('photo')) db.exec('ALTER TABLE users ADD COLUMN photo TEXT');
+  if (!columns('nests').includes('cover')) db.exec('ALTER TABLE nests ADD COLUMN cover TEXT');
 
   // Single process: a monotonic in-memory counter orders every item change.
   let seq = Number((db.prepare('SELECT COALESCE(MAX(seq), 0) AS s FROM items').get() as { s: number }).s);

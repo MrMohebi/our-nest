@@ -26,7 +26,7 @@ export default function ({ step, a, b, base, shot }: E2E) {
     await a.getByRole('button', { name: 'کره‌ای' }).click();
     await a.locator('.sheet .switch').check();
     await shot(a, '31-note-compose');
-    await a.getByRole('button', { name: 'بفرست 💌' }).click();
+    await a.getByRole('button', { name: 'بفرست' }).click();
     await a.locator('.notes-card', { hasText: noteText }).waitFor();
   });
 
@@ -79,7 +79,7 @@ export default function ({ step, a, b, base, shot }: E2E) {
     await a.locator('.mem-thumb').nth(1).waitFor();
     await a.getByPlaceholder('مثلاً سفر شمال').fill('سفر شمال');
     await a.getByPlaceholder('از اون روز بنویس…').fill('دریا، بارون و چای کنار ساحل ☕️');
-    await a.getByRole('button', { name: 'ثبت خاطره 📸' }).click();
+    await a.getByRole('button', { name: 'نگهش دار' }).click();
     const card = a.locator('.mem-card', { hasText: 'سفر شمال' });
     await card.waitFor();
     await card.locator('.mem-strip .photo').waitFor();

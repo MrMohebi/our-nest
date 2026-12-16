@@ -19,13 +19,13 @@ export default function ({ step, a, b, base, shot, allowError }: E2E) {
     // A wrong code is refused with a clear message (the browser logs the 400 on purpose).
     const stopAllowing = allowError('status of 400');
     await b.getByRole('textbox', { name: 'کد بازیابی' }).fill(code === '000000' ? '111111' : '000000');
-    await b.getByRole('button', { name: 'عوض کردن رمز و ورود 🔑' }).click();
+    await b.getByRole('button', { name: 'عوض کردن رمز و ورود' }).click();
     await b.locator('.form-error').getByText('کد درست نیست').waitFor();
     stopAllowing();
     await shot(b, '16-recover');
 
     await b.getByRole('textbox', { name: 'کد بازیابی' }).fill(code);
-    await b.getByRole('button', { name: 'عوض کردن رمز و ورود 🔑' }).click();
+    await b.getByRole('button', { name: 'عوض کردن رمز و ورود' }).click();
     await b.locator('.home').waitFor();
 
     // The new password works for signing in.

@@ -66,12 +66,15 @@ function Nav() {
               key={t.to}
               href={t.to}
               className={on ? 'on' : ''}
+              aria-current={on ? 'page' : undefined}
               onClick={(e) => {
                 e.preventDefault();
                 navigate(t.to);
               }}
             >
-              <Icon name={t.icon} size={24} />
+              <span className="nav-ico">
+                <Icon name={t.icon} size={23} stroke={on ? 2.2 : 1.9} />
+              </span>
               {t.label}
               {!!t.badge && <span className="badge">{fa(t.badge)}</span>}
             </a>
@@ -93,6 +96,7 @@ export function App() {
     return (
       <div className="splash">
         <img src="/icons/icon-192.png" alt="" width="84" height="84" />
+        <span className="display">آشیونه ما</span>
       </div>
     );
   if (s.status === 'setup')
@@ -117,7 +121,7 @@ export function App() {
         <Page />
       </main>
       <Nav />
-      {!s.connected && s.outbox.length > 0 && <div className="offline-bar">آفلاین · {s.outbox.length} تغییر منتظر ارسال</div>}
+      {!s.connected && s.outbox.length > 0 && <div className="offline-bar">آفلاین · {fa(s.outbox.length)} تغییر منتظر ارسال</div>}
       <HeartRain />
       <Toaster />
     </>

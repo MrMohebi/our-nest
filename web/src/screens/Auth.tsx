@@ -5,6 +5,8 @@ import { signedIn } from '../lib/store.ts';
 import { forgetServer, isNative, serverUrl } from '../lib/native.ts';
 import { EmojiPicker, Field, Segmented } from '../ui/components.tsx';
 import { DateField } from '../ui/DatePicker.tsx';
+import { Icon } from '../ui/icons.tsx';
+import { E3D } from '../ui/e3d.tsx';
 
 type Mode = 'create' | 'join' | 'login' | 'recover';
 
@@ -62,7 +64,7 @@ export function Auth() {
   return (
     <div className="auth">
       <div className="auth-hero">
-        <img src="/icons/icon-192.png" alt="" width="88" height="88" />
+        <E3D name="sparkling-heart" size={92} />
         <h1>آشیونه ما</h1>
         <p>خونه‌ی کوچیک و دونفره‌ی ما</p>
       </div>
@@ -71,7 +73,9 @@ export function Auth() {
         {mode === 'recover' ? (
           <>
             <div className="row between">
-              <b>بازیابی رمز 🔑</b>
+              <b>
+                <Icon name="key" size={18} /> بازیابی رمز
+              </b>
               <button type="button" className="link" onClick={() => (setMode('login'), setError(''))}>
                 برگشت به ورود
               </button>
@@ -120,7 +124,7 @@ export function Auth() {
 
         {error && <div className="form-error">{error}</div>}
         <button className="btn block" disabled={busy}>
-          {busy ? '…' : mode === 'login' ? 'ورود' : mode === 'recover' ? 'عوض کردن رمز و ورود 🔑' : mode === 'join' ? 'پیوستن به آشیونه 💞' : 'ساختن آشیونه 🏡'}
+          {busy ? '…' : mode === 'login' ? 'ورود' : mode === 'recover' ? 'عوض کردن رمز و ورود' : mode === 'join' ? 'پیوستن به آشیونه' : 'آشیونه‌مون رو بساز'}
         </button>
         {mode === 'login' && (
           <button type="button" className="link auth-forgot" onClick={() => (setMode('recover'), setError(''))}>

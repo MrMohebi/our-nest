@@ -97,7 +97,7 @@ function TodoSheet({ item, onClose }: { item?: Item<'todo'>; onClose: () => void
   const save = () => {
     if (!f.title.trim()) return toast('عنوان کار رو بنویس');
     put('todo', fromForm(f, item?.data, today), item?.id);
-    if (!item) toast('اضافه شد ✨');
+    if (!item) toast('اضافه شد');
     onClose();
   };
 
@@ -147,7 +147,12 @@ function TodoSheet({ item, onClose }: { item?: Item<'todo'>; onClose: () => void
         </Field>
       )}
       <div className="card soft todo-remind">
-        <Toggle label="⏰ یادآوری" hint="یه اعلان سر ساعت می‌آد" checked={f.remind} onChange={(v) => set('remind', v)} />
+        <Toggle
+          label={
+            <>
+              <Icon name="clock" size={18} className="pref-ico" /> یادآوری
+            </>
+          } hint="یه اعلان سر ساعت می‌آد" checked={f.remind} onChange={(v) => set('remind', v)} />
         {f.remind && (
           <input className="input ltr todo-time" type="time" value={f.time} onChange={(e) => set('time', e.target.value)} aria-label="ساعت یادآوری" />
         )}
@@ -158,16 +163,16 @@ function TodoSheet({ item, onClose }: { item?: Item<'todo'>; onClose: () => void
       {item && (
         <div className="card soft todo-history">
           <div>
-            ✍️ ساخته‌شده توسط <b>{nameOf(item.createdBy)}</b> · {jdate(tehranDay(item.createdAt), { weekday: true })} ساعت {clock(item.createdAt)}
+            ساخته‌شده توسط <b>{nameOf(item.createdBy)}</b> · {jdate(tehranDay(item.createdAt), { weekday: true })} ساعت {clock(item.createdAt)}
           </div>
           {item.updatedAt - item.createdAt > 60_000 && (
             <div>
-              ✏️ آخرین تغییر: <b>{nameOf(item.updatedBy)}</b> · {timeAgo(item.updatedAt)}
+              آخرین تغییر: <b>{nameOf(item.updatedBy)}</b> · {timeAgo(item.updatedAt)}
             </div>
           )}
           {item.data.done && item.data.doneAt && item.data.doneBy && (
             <div>
-              ✅ انجامش داد: <b>{nameOf(item.data.doneBy)}</b> · {timeAgo(item.data.doneAt)}
+              انجامش داد: <b>{nameOf(item.data.doneBy)}</b> · {timeAgo(item.data.doneAt)}
             </div>
           )}
         </div>
@@ -190,7 +195,7 @@ function TodoRow({ item, onEdit, today }: { item: Item<'todo'>; onEdit: () => vo
     }
     const next = completeTodo(d, me.id, today);
     put('todo', next, item.id);
-    toast(next.done ? 'آفرین! ✅' : `دفعه‌ی بعد: ${relDay(next.date!)} 🔁`);
+    toast(next.done ? 'آفرین! ✅' : `دفعه‌ی بعد: ${relDay(next.date!)}`);
   };
 
   return (
@@ -217,8 +222,8 @@ function TodoRow({ item, onEdit, today }: { item: Item<'todo'>; onEdit: () => vo
         </span>
         <span className="todo-by">
           {d.done && d.doneBy && d.doneAt
-            ? `✅ ${d.doneBy === me.id ? 'خودم انجامش دادم' : `${nameOf(d.doneBy)} انجامش داد`} · ${timeAgo(d.doneAt)}`
-            : `✍️ ${item.createdBy === me.id ? 'خودم نوشتم' : `${nameOf(item.createdBy)} نوشت`} · ${timeAgo(item.createdAt)}`}
+            ? `${d.doneBy === me.id ? 'خودم انجامش دادم' : `${nameOf(d.doneBy)} انجامش داد`} · ${timeAgo(d.doneAt)}`
+            : `${item.createdBy === me.id ? 'خودم نوشتم' : `${nameOf(item.createdBy)} نوشت`} · ${timeAgo(item.createdAt)}`}
         </span>
       </button>
     </div>
@@ -265,7 +270,7 @@ export function Todos() {
 
       {groups.open.length === 0 && groups.done.length === 0 ? (
         <Empty
-          emoji="🌱"
+          art="check-mark-button"
           title="هیچ کاری نمونده"
           text="کارهای روزانه یا هفتگی رو اینجا بنویسید و بین خودتون تقسیم کنید."
           action={
@@ -276,7 +281,9 @@ export function Todos() {
         />
       ) : (
         <>
-          {groups.open.length === 0 && <div className="card soft center muted small todo-all-done">همه‌ی کارها انجام شده؛ وقت استراحته ☕</div>}
+          {groups.open.length === 0 && <div className="calm-line todo-all-done">
+              <Icon name="cup" size={18} /> همه‌ی کارها انجام شده؛ وقت استراحته
+            </div>}
           {groups.open.map((g) => (
             <div key={g.b}>
               <div className={`group-title ${g.b === 'overdue' ? 'todo-late' : ''}`}>
