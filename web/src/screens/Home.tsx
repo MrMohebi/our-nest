@@ -258,14 +258,15 @@ export function Home() {
                     toast('آفرین! ✅');
                   }}
                 />
-                <div className="grow">
+                <button type="button" className="grow list-edit" onClick={() => navigate(`/todos?open=${t.id}`)}>
                   <div className="title">{t.data.title}</div>
                   <div className="meta">
+                    {t.data.blocked && <span className="pill danger">⚠️ گیر کرده</span>}
                     {todoBucket(t.data, today) === 'overdue' && <span className="pill danger">موعدش گذشته</span>}
                     {t.data.assignee === 'both' && <span>💞 هر دو</span>}
                     {t.data.repeat !== 'none' && <Icon name="repeat" size={13} />}
                   </div>
-                </div>
+                </button>
               </div>
             ))}
           </div>

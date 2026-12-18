@@ -28,18 +28,27 @@ navigator.serviceWorker?.addEventListener('message', (e) => {
 });
 
 /**
- * Opens one item when the screen was reached with `?open=<id>` (from search or the calendar),
- * then drops the parameter so going back or refreshing doesn't reopen it.
+ * Opens one item when the screen is reached with `?open=<id>` (from search, the calendar or a
+ * notification tap, also while the screen is already showing), then drops the parameter so
+ * going back or refreshing doesn't reopen it.
  */
 export function useOpenParam(onOpen: (id: string) => void) {
+  const search = useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => location.search,
+  );
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
+    const params = new URLSearchParams(search);
     const id = params.get('open');
     if (!id) return;
     params.delete('open');
     const rest = params.toString();
     history.replaceState(history.state, '', location.pathname + (rest ? `?${rest}` : ''));
+    notify(); // so the same link opens the item again next time
     onOpen(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [search]);
 }

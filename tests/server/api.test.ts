@@ -137,6 +137,56 @@ describe('shared items', () => {
     assert.equal(bad.status, 400);
   });
 
+  test('to-dos take follow-ups: blockers notify the partner, only the author edits, deleting the to-do removes them', async () => {
+    const todo = { title: 'قبض برق', assignee: p.aId, scope: 'someday', repeat: 'none', done: false };
+    await p.b.put('/api/items/todo-fu0001', { kind: 'todo', data: todo });
+    await wait(20);
+    const before = srv.sent.length;
+
+    // Ali can't finish it and says why.
+    await p.a.put('/api/items/todo-fu0001', { kind: 'todo', data: { ...todo, blocked: true } });
+    const blocked = await p.a.put('/api/items/fu-000001', { kind: 'followup', data: { todoId: 'todo-fu0001', type: 'blocked', text: 'سایت بانک قطعه' } });
+    assert.equal(blocked.status, 200);
+    await wait(20);
+    const toB = srv.sent.slice(before).filter((s) => s.endpoint.endsWith('/b'));
+    assert.equal(toB.length, 1, 'only the follow-up notifies, not the blocked flag');
+    assert.match(toB[0].payload.title, /علی.*گیر/);
+    assert.match(toB[0].payload.body, /سایت بانک قطعه/);
+    assert.equal(toB[0].payload.url, '/todos?open=todo-fu0001');
+    assert.equal(toB[0].payload.tag, 'todo-todo-fu0001', 'same tag as the to-do, so it replaces its notification');
+
+    // A blocker or a plain note needs words; closing doesn't.
+    const empty = await p.a.put('/api/items/fu-000002', { kind: 'followup', data: { todoId: 'todo-fu0001', type: 'blocked', text: ' ' } });
+    assert.equal(empty.status, 400);
+    const quiet = await p.a.put('/api/items/fu-000002', { kind: 'followup', data: { todoId: 'todo-fu0001', type: 'reopened', text: '' } });
+    assert.equal(quiet.status, 200);
+    const unknown = await p.a.put('/api/items/fu-000003', { kind: 'followup', data: { todoId: 'note-000001', type: 'note', text: 'x' } });
+    assert.equal(unknown.status, 400, 'a follow-up must point at a live to-do');
+
+    // Only its author edits or deletes a follow-up.
+    const forged = await p.b.put('/api/items/fu-000001', { kind: 'followup', data: { todoId: 'todo-fu0001', type: 'note', text: 'نه' } });
+    assert.equal(forged.status, 403);
+    assert.equal((await p.b.del('/api/items/fu-000001')).status, 403);
+
+    // Closing without doing it: the partner hears the reason, not "done".
+    const n = srv.sent.length;
+    await p.a.put('/api/items/todo-fu0001', { kind: 'todo', data: { ...todo, done: true, canceled: true, doneBy: p.aId, doneAt: Date.now() } });
+    await p.a.put('/api/items/fu-000004', { kind: 'followup', data: { todoId: 'todo-fu0001', type: 'canceled', text: 'سارا پرداختش کرد' } });
+    await wait(20);
+    const closed = srv.sent.slice(n).filter((s) => s.endpoint.endsWith('/b'));
+    assert.equal(closed.length, 1);
+    assert.match(closed[0].payload.title, /بست/);
+
+    // Deleting the to-do takes every follow-up with it, whoever wrote them.
+    const { body: s1 } = await p.a.get('/api/sync?since=0');
+    assert.equal(s1.items.filter((i: any) => i.kind === 'followup').length, 3);
+    assert.equal((await p.b.del('/api/items/todo-fu0001')).status, 200);
+    const { body: s2 } = await p.a.get(`/api/sync?since=${s1.seq}`);
+    assert.equal(s2.items.filter((i: any) => i.kind === 'followup' && i.deleted).length, 3);
+    const late = await p.a.put('/api/items/fu-000005', { kind: 'followup', data: { todoId: 'todo-fu0001', type: 'note', text: 'دیر' } });
+    assert.equal(late.status, 400, 'no follow-ups on a deleted to-do');
+  });
+
   test('live updates arrive over the WebSocket', async () => {
     const ws = new WebSocket(srv.base.replace('http', 'ws') + '/api/ws', { headers: { cookie: p.b.cookie } });
     const messages: any[] = [];

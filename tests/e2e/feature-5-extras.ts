@@ -19,6 +19,8 @@ export default function ({ step, a, b, base, shot }: E2E) {
     // Typed with an Arabic «ي» and no half-space, it still finds «برنامه‌ی سفر شمال».
     await box.fill('برنامهي سفر');
     await a.locator('.search-hit', { hasText: 'برنامه‌ی سفر شمال' }).click();
+    await a.locator('.sheet h2', { hasText: 'برنامه‌ی سفر شمال' }).waitFor();
+    await a.locator('.sheet').getByRole('button', { name: 'ویرایش' }).click();
     await a.locator('.sheet').getByText('ویرایش کار').waitFor();
     await a.locator('.sheet input.input').first().evaluate((el) => {
       if ((el as HTMLInputElement).value !== 'برنامه‌ی سفر شمال') throw new Error('wrong to-do opened');

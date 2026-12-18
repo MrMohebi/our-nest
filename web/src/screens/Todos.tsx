@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import type { Item, KindData } from '../../../shared/schema.ts';
+import type { FollowupType, Item, KindData } from '../../../shared/schema.ts';
 import { addDays, jalaliMonthRange, tehranDay, weekRange } from '../../../shared/time.ts';
 import { clock, fa, jdate, relDay, tehranHM, tehranTime, timeAgo } from '../lib/fa.ts';
-import { BUCKET_LABELS, completeTodo, todoBucket, todoDue, type Bucket } from '../lib/logic.ts';
+import { BUCKET_LABELS, addFollowup, blockerOf, completeTodo, followupActions, followupsOf, reopenTodo, todoBucket, todoDue, type Bucket } from '../lib/logic.ts';
 import { useOpenParam } from '../lib/router.ts';
 import { itemsOf, patch, put, remove, toast, useNest } from '../lib/store.ts';
 import { Check, Chip, DangerButton, Empty, Fab, Field, PersonPicker, Screen, Segmented, Sheet, Toggle, usePeople } from '../ui/components.tsx';
@@ -27,6 +27,8 @@ const WHEN_LABELS: Record<When, string> = {
 };
 
 const dueOf = todoDue;
+const NONE: Item<'followup'>[] = [];
+const followupsOfAll = (items: Record<string, Item>) => itemsOf(items, 'followup').sort((a, b) => a.createdAt - b.createdAt);
 
 function dueLabel(d: Todo, today: string): string | null {
   const due = dueOf(d);
@@ -88,7 +90,7 @@ function fromForm(f: Form, base: Todo | undefined, today: string): Todo {
 }
 
 function TodoSheet({ item, onClose }: { item?: Item<'todo'>; onClose: () => void }) {
-  const { me, nameOf } = usePeople();
+  const { me } = usePeople();
   const today = tehranDay();
   const [f, setF] = useState<Form>(() => toForm(item?.data, me.id, today));
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -155,37 +157,171 @@ function TodoSheet({ item, onClose }: { item?: Item<'todo'>; onClose: () => void
       <Field label="توضیح (اختیاری)">
         <textarea className="input" value={f.note} onChange={(e) => set('note', e.target.value)} maxLength={1000} placeholder="جزئیات، آدرس، شماره…" />
       </Field>
-      {item && (
-        <div className="card soft todo-history">
-          <div>
-            ✍️ ساخته‌شده توسط <b>{nameOf(item.createdBy)}</b> · {jdate(tehranDay(item.createdAt), { weekday: true })} ساعت {clock(item.createdAt)}
-          </div>
-          {item.updatedAt - item.createdAt > 60_000 && (
-            <div>
-              ✏️ آخرین تغییر: <b>{nameOf(item.updatedBy)}</b> · {timeAgo(item.updatedAt)}
-            </div>
-          )}
-          {item.data.done && item.data.doneAt && item.data.doneBy && (
-            <div>
-              ✅ انجامش داد: <b>{nameOf(item.data.doneBy)}</b> · {timeAgo(item.data.doneAt)}
-            </div>
-          )}
-        </div>
-      )}
-      {item && <DangerButton onConfirm={() => (remove(item.id), onClose())} />}
     </Sheet>
   );
 }
 
-function TodoRow({ item, onEdit, today }: { item: Item<'todo'>; onEdit: () => void; today: string }) {
+const FOLLOWUP_LABELS: Record<FollowupType, string> = {
+  note: '',
+  blocked: '⚠️ گیر کرد',
+  unblocked: '🔓 مشکل حل شد',
+  done: '✅ انجامش داد',
+  canceled: '🚫 بستش (انجام نشد)',
+  reopened: '↩️ دوباره بازش کرد',
+};
+const ACTION_LABELS: Partial<Record<FollowupType, string>> = {
+  blocked: '⚠️ گیر کردم',
+  unblocked: '🔓 حل شد',
+  done: '✅ انجام شد',
+  canceled: '🚫 بستن بدون انجام',
+  reopened: '↩️ دوباره باز کن',
+};
+const ACTION_TOASTS: Record<FollowupType, string> = {
+  note: 'پیگیری ثبت شد 💬',
+  blocked: 'ثبت شد؛ همسرت هم خبردار می‌شه',
+  unblocked: 'عالی! مشکل حل شد 🔓',
+  done: 'آفرین! ✅',
+  canceled: 'کار بسته شد',
+  reopened: 'کار دوباره باز شد',
+};
+
+function statusOf(d: Todo, today: string): { label: string; tone: string } {
+  if (d.canceled) return { label: '🚫 بسته شد، انجام نشد', tone: '' };
+  if (d.done) return { label: '✅ انجام شد', tone: 'mint' };
+  if (d.blocked) return { label: '⚠️ گیر کرده', tone: 'danger' };
+  if (todoBucket(d, today) === 'overdue') return { label: '⏰ موعدش گذشته', tone: 'gold' };
+  return { label: '⏳ در جریان', tone: 'sky' };
+}
+
+/** A to-do with its follow-up thread: progress notes, blockers, closing and reopening. */
+function TodoDetail({ item, onClose, onEdit }: { item: Item<'todo'>; onClose: () => void; onEdit: () => void }) {
+  const { items } = useNest();
+  const { me, who, whoAvatar, nameOf, avatarOf } = usePeople();
+  const today = tehranDay();
+  const [text, setText] = useState('');
+  const d = item.data;
+  const followups = followupsOf(items, item.id);
+  const status = statusOf(d, today);
+  const label = dueLabel(d, today);
+  const blocker = d.blocked ? blockerOf(followups) : undefined;
+
+  const act = (type: FollowupType) => {
+    if (type === 'note' && !text.trim()) return toast('اول بنویس چی شد');
+    if (type === 'blocked' && !text.trim()) return toast('بنویس چی شد که نشد، تا همسرت بدونه');
+    const next = addFollowup(item, type, text, me.id, today);
+    setText('');
+    toast(type === 'done' && !next.done && next.date ? `دفعه‌ی بعد: ${relDay(next.date)} 🔁` : ACTION_TOASTS[type]);
+  };
+
+  const removeFollowup = (f: Item<'followup'>) => {
+    // Taking back the report that blocked the to-do unblocks it.
+    if (d.blocked && blocker?.id === f.id && !followups.some((x) => x.id !== f.id && x.data.type === 'blocked' && x.createdAt > f.createdAt))
+      patch(item, { blocked: undefined });
+    remove(f.id);
+  };
+
+  return (
+    <Sheet open onClose={onClose} title={d.title}>
+      <div className="card soft todo-summary">
+        <div className="todo-summary-pills">
+          <span className={`pill ${status.tone}`}>{status.label}</span>
+          <span className="pill">
+            {whoAvatar(d.assignee)} {who(d.assignee)}
+          </span>
+          {label && <span className="pill">{label}</span>}
+          {d.repeat !== 'none' && <span className="pill">🔁 {REPEAT_LABELS[d.repeat]}</span>}
+          {d.remindAt && !d.done && <span className="pill">⏰ {clock(d.remindAt)}</span>}
+        </div>
+        {d.note && <p className="todo-summary-note">{d.note}</p>}
+        <div className="todo-history">
+          <div>
+            ✍️ <b>{nameOf(item.createdBy)}</b> نوشت · {jdate(tehranDay(item.createdAt), { weekday: true })} ساعت {clock(item.createdAt)}
+          </div>
+          {d.done && d.doneAt && d.doneBy && (
+            <div>
+              {d.canceled ? '🚫 بستش' : '✅ انجامش داد'}: <b>{nameOf(d.doneBy)}</b> · {timeAgo(d.doneAt)}
+            </div>
+          )}
+          {!!d.doneCount && <div>🔁 تا حالا {fa(d.doneCount)} بار انجام شده</div>}
+        </div>
+      </div>
+
+      <div>
+        <div className="group-title">
+          پیگیری‌ها
+          {followups.length > 0 && <span className="badge todo-count">{fa(followups.length)}</span>}
+        </div>
+        {followups.length === 0 ? (
+          <p className="muted small center todo-thread-empty">هنوز پیگیری‌ای نیست. اگه کاری کردی، گیر کردی یا می‌خوای کار رو با توضیح ببندی، همین پایین بنویس.</p>
+        ) : (
+          <div className="list todo-thread">
+            {followups.map((f) => (
+              <div key={f.id} className={`list-row todo-fu fu-${f.data.type}`}>
+                <span className="avatar" style={{ width: 32, height: 32, fontSize: 18 }}>
+                  {avatarOf(f.createdBy)}
+                </span>
+                <div className="grow">
+                  <div className="todo-fu-head">
+                    <b>{nameOf(f.createdBy)}</b>
+                    {FOLLOWUP_LABELS[f.data.type] && <span className="todo-fu-type">{FOLLOWUP_LABELS[f.data.type]}</span>}
+                    <span className="todo-fu-time">{timeAgo(f.createdAt)}</span>
+                  </div>
+                  {f.data.text && <div className="todo-fu-text">{f.data.text}</div>}
+                </div>
+                {f.createdBy === me.id && (
+                  <button className="icon-btn small flat" onClick={() => removeFollowup(f)} aria-label="حذف پیگیری">
+                    <Icon name="trash" size={16} />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="card stack todo-compose">
+        <textarea
+          className="input"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={1000}
+          rows={2}
+          placeholder={d.done ? 'توضیح (اختیاری)…' : 'چی شد؟ پیشرفت، مشکل یا توضیح…'}
+          aria-label="متن پیگیری"
+        />
+        <button className="btn" onClick={() => act('note')} disabled={!text.trim()}>
+          💬 ثبت پیگیری
+        </button>
+        <div className="todo-actions">
+          {followupActions(d).map((a) => (
+            <button key={a} className={`btn soft small todo-act act-${a}`} onClick={() => act(a)}>
+              {ACTION_LABELS[a]}
+            </button>
+          ))}
+        </div>
+        <p className="muted small todo-compose-hint">هر چی بالا بنویسی، به عنوان توضیح کنار این دکمه‌ها هم ثبت می‌شه.</p>
+      </div>
+
+      <div className="row gap">
+        <button className="btn ghost grow" onClick={onEdit}>
+          <Icon name="edit" size={18} /> ویرایش
+        </button>
+        <DangerButton onConfirm={() => (remove(item.id), onClose())} />
+      </div>
+    </Sheet>
+  );
+}
+
+function TodoRow({ item, onOpen, today, followups }: { item: Item<'todo'>; onOpen: () => void; today: string; followups: Item<'followup'>[] }) {
   const { me, who, whoAvatar, nameOf } = usePeople();
+  const blocker = item.data.blocked && !item.data.done ? blockerOf(followups) : undefined;
   const d = item.data;
   const bucket = todoBucket(d, today);
   const label = dueLabel(d, today);
 
   const toggle = () => {
     if (d.done) {
-      patch(item, { done: false, doneAt: undefined, doneBy: undefined });
+      put('todo', reopenTodo(d), item.id);
       return;
     }
     const next = completeTodo(d, me.id, today);
@@ -194,9 +330,9 @@ function TodoRow({ item, onEdit, today }: { item: Item<'todo'>; onEdit: () => vo
   };
 
   return (
-    <div className={`list-row todo-row ${d.done ? 'done' : ''}`}>
+    <div className={`list-row todo-row ${d.done ? 'done' : ''} ${blocker ? 'blocked' : ''}`}>
       <Check checked={d.done} onChange={toggle} label={`${d.done ? 'انجام نشده' : 'انجام شد'}: ${d.title}`} />
-      <button type="button" className="grow list-edit" onClick={onEdit} aria-label={`ویرایش: ${d.title}`}>
+      <button type="button" className="grow list-edit" onClick={onOpen} aria-label={`باز کردن: ${d.title}`}>
         <span className="title">{d.title}</span>
         <span className="meta">
           <span className="todo-who">
@@ -214,10 +350,19 @@ function TodoRow({ item, onEdit, today }: { item: Item<'todo'>; onEdit: () => vo
             </span>
           )}
           {!!d.doneCount && <span>✓ {fa(d.doneCount)} بار</span>}
+          {d.blocked && !d.done && <span className="pill danger todo-blocked">⚠️ گیر کرده</span>}
+          {followups.length > 0 && <span className="todo-icon">💬 {fa(followups.length)}</span>}
         </span>
+        {blocker?.data.text && (
+          <span className="todo-blocker">
+            {nameOf(blocker.createdBy)}: {blocker.data.text}
+          </span>
+        )}
         <span className="todo-by">
           {d.done && d.doneBy && d.doneAt
-            ? `✅ ${d.doneBy === me.id ? 'خودم انجامش دادم' : `${nameOf(d.doneBy)} انجامش داد`} · ${timeAgo(d.doneAt)}`
+            ? d.canceled
+              ? `🚫 ${d.doneBy === me.id ? 'خودم بستمش' : `${nameOf(d.doneBy)} بستش`}، انجام نشد · ${timeAgo(d.doneAt)}`
+              : `✅ ${d.doneBy === me.id ? 'خودم انجامش دادم' : `${nameOf(d.doneBy)} انجامش داد`} · ${timeAgo(d.doneAt)}`
             : `✍️ ${item.createdBy === me.id ? 'خودم نوشتم' : `${nameOf(item.createdBy)} نوشت`} · ${timeAgo(item.createdAt)}`}
         </span>
       </button>
@@ -230,8 +375,15 @@ export function Todos() {
   const { me, partner } = usePeople();
   const today = tehranDay();
   const [whoFilter, setWho] = useState<Who>('all');
-  const [editing, setEditing] = useState<Item<'todo'> | 'new' | null>(null);
-  useOpenParam((id) => s.items[id]?.kind === 'todo' && setEditing(s.items[id] as Item<'todo'>));
+  /** The open sheet: a new to-do, or an existing one shown ('view') or being edited. */
+  const [open, setOpen] = useState<{ id: string; mode: 'view' | 'edit' } | 'new' | null>(null);
+  useOpenParam((id) => setOpen({ id, mode: 'view' }));
+  const openItem = open && open !== 'new' && s.items[open.id]?.kind === 'todo' ? (s.items[open.id] as Item<'todo'>) : undefined;
+  const followups = useMemo(() => {
+    const by = new Map<string, Item<'followup'>[]>();
+    for (const f of followupsOfAll(s.items)) by.set(f.data.todoId, [...(by.get(f.data.todoId) ?? []), f]);
+    return by;
+  }, [s.items]);
   const [showDone, setShowDone] = useState(false);
 
   const groups = useMemo(() => {
@@ -269,7 +421,7 @@ export function Todos() {
           title="هیچ کاری نمونده"
           text="کارهای روزانه یا هفتگی رو اینجا بنویسید و بین خودتون تقسیم کنید."
           action={
-            <button className="btn" onClick={() => setEditing('new')}>
+            <button className="btn" onClick={() => setOpen('new')}>
               اولین کار رو بنویس
             </button>
           }
@@ -285,7 +437,7 @@ export function Todos() {
               </div>
               <div className="list">
                 {g.items.map((t) => (
-                  <TodoRow key={t.id} item={t} today={today} onEdit={() => setEditing(t)} />
+                  <TodoRow key={t.id} item={t} today={today} followups={followups.get(t.id) ?? NONE} onOpen={() => setOpen({ id: t.id, mode: 'view' })} />
                 ))}
               </div>
             </div>
@@ -299,7 +451,7 @@ export function Todos() {
               {showDone && (
                 <div className="list">
                   {groups.done.map((t) => (
-                    <TodoRow key={t.id} item={t} today={today} onEdit={() => setEditing(t)} />
+                    <TodoRow key={t.id} item={t} today={today} followups={followups.get(t.id) ?? NONE} onOpen={() => setOpen({ id: t.id, mode: 'view' })} />
                   ))}
                 </div>
               )}
@@ -308,8 +460,12 @@ export function Todos() {
         </>
       )}
 
-      <Fab onClick={() => setEditing('new')} label="کار جدید" />
-      {editing && <TodoSheet key={editing === 'new' ? 'new' : editing.id} item={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
+      <Fab onClick={() => setOpen('new')} label="کار جدید" />
+      {open === 'new' && <TodoSheet key="new" onClose={() => setOpen(null)} />}
+      {openItem && open !== 'new' && open?.mode === 'view' && (
+        <TodoDetail key={openItem.id} item={openItem} onClose={() => setOpen(null)} onEdit={() => setOpen({ id: openItem.id, mode: 'edit' })} />
+      )}
+      {openItem && open !== 'new' && open?.mode === 'edit' && <TodoSheet key={`edit-${openItem.id}`} item={openItem} onClose={() => setOpen({ id: openItem.id, mode: 'view' })} />}
     </Screen>
   );
 }
