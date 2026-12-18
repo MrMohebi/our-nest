@@ -315,6 +315,10 @@ export function createApp({ config, pushTransport, nativeTransport }: AppOptions
       const goal = db.item((data as KindData['contribution']).goalId);
       if (!goal || goal.nestId !== user.nest_id || goal.kind !== 'goal') throw new HttpError(400, 'unknown_goal');
     }
+    if (kind === 'followup') {
+      const todo = db.item((data as KindData['followup']).todoId);
+      if (!todo || todo.nestId !== user.nest_id || todo.kind !== 'todo' || todo.deleted) throw new HttpError(400, 'unknown_todo');
+    }
   }
 
   /** Marks a goal achieved once its contributions reach the target. */
@@ -347,6 +351,7 @@ export function createApp({ config, pushTransport, nativeTransport }: AppOptions
     if (kind === 'mood') {
       if (prev ? prev.createdBy !== user.id : !id.startsWith(`mood-${user.id}-`)) throw new HttpError(403, 'not_your_mood');
     }
+    if (kind === 'followup' && prev && prev.createdBy !== user.id) throw new HttpError(403, 'not_your_followup');
     checkReferences(user, kind, data);
 
     const item = db.putItem(user.nest_id, id, kind, data, user.id, now);
@@ -362,9 +367,18 @@ export function createApp({ config, pushTransport, nativeTransport }: AppOptions
     const prev = db.item(id);
     if (!prev || prev.nestId !== user.nest_id) return void res.json({ ok: true });
     if (prev.kind === 'mood' && prev.createdBy !== user.id) throw new HttpError(403, 'not_your_mood');
+    if (prev.kind === 'followup' && prev.createdBy !== user.id) throw new HttpError(403, 'not_your_followup');
     if (prev.deleted) return void res.json(prev);
-    const item = db.deleteItem(id, user.id, Date.now());
-    hub.broadcast(user.nest_id, { type: 'items', items: [item], seq: db.seq });
+    const now = Date.now();
+    const item = db.deleteItem(id, user.id, now);
+    // A to-do takes its follow-ups with it.
+    const gone =
+      prev.kind === 'todo'
+        ? db.itemsSince(user.nest_id, 0)
+            .filter((i) => i.kind === 'followup' && (i.data as KindData['followup']).todoId === id)
+            .map((i) => db.deleteItem(i.id, user.id, now))
+        : [];
+    hub.broadcast(user.nest_id, { type: 'items', items: [item, ...gone], seq: db.seq });
     res.json(item);
   });
 

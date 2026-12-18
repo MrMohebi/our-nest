@@ -1,7 +1,7 @@
-import type { Item, KindData } from '../../../shared/schema.ts';
+import type { FollowupType, Item, KindData } from '../../../shared/schema.ts';
 import { addDays, dayDiff, nextOccurrence, nextRepeat, weekRange } from '../../../shared/time.ts';
 import { dayToJalali } from '../../../shared/jalali.ts';
-import { itemsOf } from './store.ts';
+import { itemsOf, put } from './store.ts';
 import { tehranHM, tehranTime } from './fa.ts';
 
 export type Bucket = 'overdue' | 'today' | 'tomorrow' | 'week' | 'later' | 'someday' | 'done';
@@ -33,7 +33,7 @@ export function todoBucket(d: KindData['todo'], today: string): Bucket {
  * date after today (keeping the reminder's time of day) and count the completion.
  */
 export function completeTodo(d: KindData['todo'], me: string, today: string): KindData['todo'] {
-  if (d.repeat === 'none' || !d.date) return { ...d, done: true, doneAt: Date.now(), doneBy: me };
+  if (d.repeat === 'none' || !d.date) return { ...d, done: true, doneAt: Date.now(), doneBy: me, blocked: undefined, canceled: undefined };
   let next = nextRepeat(d.date, d.repeat);
   while (next <= today) next = nextRepeat(next, d.repeat);
   const shift = dayDiff(d.date, next);
@@ -45,7 +45,53 @@ export function completeTodo(d: KindData['todo'], me: string, today: string): Ki
     doneCount: (d.doneCount ?? 0) + 1,
     doneAt: Date.now(),
     doneBy: me,
+    blocked: undefined,
   };
+}
+
+/** Un-ticking a to-do (or reopening a closed one). */
+export function reopenTodo(d: KindData['todo']): KindData['todo'] {
+  return { ...d, done: false, doneAt: undefined, doneBy: undefined, canceled: undefined };
+}
+
+/** A to-do's follow-ups, oldest first. */
+export function followupsOf(items: Record<string, Item>, todoId: string): Item<'followup'>[] {
+  return itemsOf(items, 'followup')
+    .filter((f) => f.data.todoId === todoId)
+    .sort((a, b) => a.createdAt - b.createdAt);
+}
+
+/** The reason of an unresolved blocker: the newest "blocked" follow-up. */
+export function blockerOf(followups: Item<'followup'>[]): Item<'followup'> | undefined {
+  return followups.findLast((f) => f.data.type === 'blocked');
+}
+
+/** Which follow-up actions make sense for a to-do in its current state. */
+export function followupActions(d: KindData['todo']): FollowupType[] {
+  if (d.done) return ['reopened'];
+  return [d.blocked ? 'unblocked' : 'blocked', 'done', 'canceled'];
+}
+
+/**
+ * Adds a follow-up and applies what it means to the to-do: a blocker marks it blocked,
+ * "done" completes it (a repeating one moves to its next date), "canceled" closes it
+ * without doing it, "reopened" opens it again. The to-do is written first, so the
+ * follow-up's notification (which carries the comment) is the one that stays on the phone.
+ */
+export function addFollowup(todo: Item<'todo'>, type: FollowupType, text: string, me: string, today: string) {
+  const d = todo.data;
+  const next: Record<FollowupType, KindData['todo'] | null> = {
+    note: null,
+    blocked: { ...d, blocked: true },
+    unblocked: { ...d, blocked: undefined },
+    done: completeTodo(d, me, today),
+    canceled: { ...d, done: true, canceled: true, blocked: undefined, doneAt: Date.now(), doneBy: me },
+    reopened: reopenTodo(d),
+  };
+  const updated = next[type];
+  if (updated) put('todo', updated, todo.id);
+  put('followup', { todoId: todo.id, type, text: text.trim() });
+  return updated ?? d;
 }
 
 export function goalSaved(items: Record<string, Item>, goalId: string): number {

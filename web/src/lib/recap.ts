@@ -38,7 +38,7 @@ export function buildRecap(items: Item[], heartDays: HeartDay[], anyDayInMonth: 
   for (const d of heartDays) if (inMonth(d.day)) for (const [who, n] of Object.entries(d.counts)) add(hearts, who, n);
 
   const todosDone: Record<string, number> = {};
-  for (const t of of('todo')) if (tsInMonth(t.data.doneAt)) add(todosDone, t.data.doneBy);
+  for (const t of of('todo')) if (!t.data.canceled && tsInMonth(t.data.doneAt)) add(todosDone, t.data.doneBy);
 
   const saved: Record<string, number> = {};
   let savedTotal = 0;

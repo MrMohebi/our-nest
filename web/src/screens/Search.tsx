@@ -34,6 +34,13 @@ export function Search() {
       if (own?.kind === 'category') return (own.data as KindData['category']).name;
       return BUILTIN_CATEGORIES.find((c) => c.id === id)?.name ?? '';
     };
+    // Follow-up comments make their to-do findable.
+    const notes = new Map<string, string[]>();
+    for (const f of Object.values(items))
+      if (f.kind === 'followup') {
+        const x = f.data as KindData['followup'];
+        notes.set(x.todoId, [...(notes.get(x.todoId) ?? []), x.text]);
+      }
     const describe: Describe = (item: Item) => {
       const d = item.data as never;
       switch (item.kind) {
@@ -44,7 +51,8 @@ export function Search() {
         case 'todo': {
           const t = d as KindData['todo'];
           const due = todoDue(t);
-          return { title: t.title, detail: [t.done ? 'انجام‌شده' : due ? `موعد: ${relDay(due)}` : 'بدون موعد', who(t.assignee)].join(' · '), extra: [t.note ?? ''] };
+          const status = t.canceled ? 'بسته شد' : t.done ? 'انجام‌شده' : t.blocked ? 'گیر کرده' : due ? `موعد: ${relDay(due)}` : 'بدون موعد';
+          return { title: t.title, detail: [status, who(t.assignee)].join(' · '), extra: [t.note ?? '', ...(notes.get(item.id) ?? [])] };
         }
         case 'fix': {
           const f = d as KindData['fix'];

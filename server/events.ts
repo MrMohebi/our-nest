@@ -1,9 +1,18 @@
-import { FIX_PLACES, MOODS, type Item, type KindData } from '../shared/schema.ts';
+import { FIX_PLACES, MOODS, type FollowupType, type Item, type KindData } from '../shared/schema.ts';
 import type { Db, UserRow } from './db.ts';
 import type { Push } from './push.ts';
 
 const faNum = new Intl.NumberFormat('fa-IR');
 const clip = (s: string, n = 120) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+
+const FOLLOWUP_TITLES: Record<FollowupType, (name: string) => string> = {
+  note: (n) => `💬 ${n} درباره‌ی یه کار نوشت`,
+  blocked: (n) => `⚠️ ${n} توی یه کار گیر کرده`,
+  unblocked: (n) => `🔓 ${n} مشکل کار رو حل کرد`,
+  done: (n) => `✅ ${n} انجامش داد`,
+  canceled: (n) => `🚫 ${n} کار رو بست`,
+  reopened: (n) => `↩️ ${n} کار رو دوباره باز کرد`,
+};
 
 export function partnerOf(db: Db, user: UserRow): UserRow | undefined {
   return db.usersInNest(user.nest_id).find((u) => u.id !== user.id);
@@ -36,9 +45,23 @@ export async function onItemWritten(db: Db, push: Push, prev: Item | undefined, 
         if (created) {
           for (const id of recipients(db, actor, d.assignee))
             await push.notify(id, { title: `📝 کار جدید از ${name}`, body: d.title, tag: `todo-${next.id}`, url: '/todos' }, 'todos');
-        } else if (p && ((d.done && !p.done) || (d.doneCount ?? 0) > (p.doneCount ?? 0))) {
+        } else if (p && !d.canceled && ((d.done && !p.done) || (d.doneCount ?? 0) > (p.doneCount ?? 0))) {
           await push.notify(partner.id, { title: `✅ ${name} انجامش داد`, body: d.title, tag: `todo-${next.id}`, url: '/todos' }, 'todos');
         }
+        break;
+      }
+      case 'followup': {
+        const d = next.data as KindData['followup'];
+        const todo = db.item(d.todoId);
+        // Closing without a comment: the to-do's own "done" notification already said it.
+        if (!created || !todo || (d.type === 'done' && !d.text)) break;
+        const t = todo.data as KindData['todo'];
+        const title = FOLLOWUP_TITLES[d.type](name);
+        const body = d.text ? `«${clip(t.title, 60)}» — ${clip(d.text)}` : t.title;
+        // Same tag as the to-do's own notifications, so a newer one replaces the older.
+        const payload = { title, body, tag: `todo-${todo.id}`, url: `/todos?open=${todo.id}` };
+        const others = db.usersInNest(actor.nest_id).filter((u) => u.id !== actor.id);
+        for (const u of others) await push.notify(u.id, payload, 'todos');
         break;
       }
       case 'fix': {

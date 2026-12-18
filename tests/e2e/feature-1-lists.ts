@@ -55,9 +55,9 @@ export default function ({ step, a, b, base, shot }: E2E) {
     await done.click();
     await a.getByRole('button', { name: 'انجام نشده: قبض برق رو بده' }).waitFor();
     await a.locator('.todo-row', { hasText: 'قبض برق رو بده' }).getByText(/سارا انجامش داد/).waitFor();
-    // The edit sheet shows the full history.
-    await a.getByRole('button', { name: 'ویرایش: قبض برق رو بده' }).click();
-    await a.locator('.todo-history').getByText('ساخته‌شده توسط').waitFor();
+    // The to-do's sheet shows the full history.
+    await a.getByRole('button', { name: 'باز کردن: قبض برق رو بده' }).click();
+    await a.locator('.todo-history').getByText(/من نوشت/).waitFor();
     await a.locator('.todo-history').getByText(/انجامش داد/).waitFor();
     await a.locator('.sheet').getByRole('button', { name: 'بستن' }).click();
   });

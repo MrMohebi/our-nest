@@ -4,7 +4,7 @@ import { MOODS, type HeartStats, type Item, type MoodKey } from '../../../shared
 import { tehranDay, weekdayIndex } from '../../../shared/time.ts';
 import { api } from '../lib/api.ts';
 import { fa, faDigits, jdate } from '../lib/fa.ts';
-import { completeTodo, todoDue } from '../lib/logic.ts';
+import { completeTodo, reopenTodo, todoDue } from '../lib/logic.ts';
 import { navigate } from '../lib/router.ts';
 import { heartsToday, itemsOf, put, toast, useNest } from '../lib/store.ts';
 import { Check, Screen, usePeople } from '../ui/components.tsx';
@@ -152,7 +152,7 @@ export function CalendarView() {
                       checked={t.data.done}
                       label={`${t.data.done ? 'انجام نشده' : 'انجام شد'}: ${t.data.title}`}
                       onChange={() => {
-                        if (t.data.done) put('todo', { ...t.data, done: false, doneAt: undefined, doneBy: undefined }, t.id);
+                        if (t.data.done) put('todo', reopenTodo(t.data), t.id);
                         else {
                           put('todo', completeTodo(t.data, me.id, today), t.id);
                           toast('آفرین! ✅');

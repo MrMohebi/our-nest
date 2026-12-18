@@ -172,14 +172,133 @@
 .todo-due-preview {
   margin-top: -8px;
 }
-.card.todo-history {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
-  color: var(--muted);
-  padding: 12px 14px;
-}
 .todo-history b {
   color: var(--text);
+}
+
+/* ---------- to-do follow-ups ---------- */
+
+.todo-blocker {
+  display: block;
+  margin-top: 4px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: var(--rose-soft);
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.todo-blocked {
+  font-size: 11px;
+  padding: 0 8px;
+}
+
+.todo-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+}
+.todo-summary-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.todo-summary .pill,
+.todo-summary .pill.danger,
+.todo-summary .pill.mint,
+.todo-summary .pill.gold,
+.todo-summary .pill.sky {
+  background: var(--surface);
+}
+.todo-summary-note {
+  margin: 0;
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.todo-summary .todo-history {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.todo-thread-empty {
+  padding: 0 12px;
+  line-height: 1.8;
+}
+.todo-fu {
+  align-items: flex-start;
+  min-height: 0;
+}
+.todo-fu-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 13px;
+}
+.todo-fu-type {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.fu-blocked .todo-fu-type {
+  color: var(--danger);
+}
+.fu-done .todo-fu-type,
+.fu-unblocked .todo-fu-type {
+  color: var(--mint);
+}
+.todo-fu-time {
+  font-size: 11.5px;
+  color: var(--faint);
+}
+.todo-fu-text {
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.fu-blocked .todo-fu-text {
+  border-inline-start: 3px solid var(--danger);
+  padding-inline-start: 8px;
+}
+
+.todo-compose {
+  background: var(--surface);
+}
+.todo-compose textarea {
+  min-height: 64px;
+}
+.todo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.todo-actions .btn {
+  flex: 1 1 auto;
+}
+.todo-act.act-blocked {
+  background: var(--rose-soft);
+  color: var(--danger);
+}
+.todo-act.act-done,
+.todo-act.act-unblocked {
+  background: var(--mint-soft);
+  color: var(--mint);
+}
+.todo-act.act-canceled,
+.todo-act.act-reopened {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.todo-compose-hint {
+  margin: 0;
 }

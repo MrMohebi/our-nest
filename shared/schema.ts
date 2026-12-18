@@ -49,6 +49,11 @@ export const FIX_PLACES = [
   { id: 'other', name: 'سایر', emoji: '🧰' },
 ] as const;
 
+export const FOLLOWUP_TYPES = ['note', 'blocked', 'unblocked', 'done', 'canceled', 'reopened'] as const;
+export type FollowupType = (typeof FOLLOWUP_TYPES)[number];
+/** Follow-up types that mean nothing without a comment. */
+const TEXT_REQUIRED: readonly FollowupType[] = ['note', 'blocked'];
+
 export const kindSchemas = {
   shopping: z.object({
     title: required(200),
@@ -84,7 +89,22 @@ export const kindSchemas = {
     doneAt: timestamp.optional(),
     doneBy: ref.optional(),
     doneCount: z.number().int().min(0).optional(),
+    /** Someone reported a blocker (see follow-ups) that is not resolved yet. */
+    blocked: z.boolean().optional(),
+    /** Closed without being done ("we dropped it"). Always together with `done`. */
+    canceled: z.boolean().optional(),
   }),
+  /**
+   * A follow-up under a to-do: a progress note, a reported blocker, or a record of the
+   * to-do being closed, reopened or unblocked, with an optional comment.
+   */
+  followup: z
+    .object({
+      todoId: ref,
+      type: z.enum(FOLLOWUP_TYPES),
+      text: text(1000),
+    })
+    .refine((f) => !TEXT_REQUIRED.includes(f.type) || f.text.length > 0, { message: 'text is required', path: ['text'] }),
   fix: z.object({
     title: required(200),
     place: required(80),
